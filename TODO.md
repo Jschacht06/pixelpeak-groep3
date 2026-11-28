@@ -1,0 +1,102 @@
+# TODO: PixelPeak (groep 3)
+
+One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) when a task is **done and tested**, put your name behind it, and commit. GitHub shows these as real checkboxes.
+
+**Legend:** `[x]` done · `[ ]` to do · 🚧 someone is working on it (add your name) · test IDs like `PRX-02` refer to [acceptance-tests.md](docs/testing/acceptance-tests.md)
+
+## Where are we?
+
+| Phase | Status |
+|---|---|
+| 1. VMs and network | ✅ done |
+| 2. Host security (SSH, firewall) | ✅ done |
+| 3. Docker | ⏳ next |
+| 4. Tailscale policy + Split DNS | 🟡 half |
+| 5. Minecraft + world map | ⬜ not started |
+| 6. Traefik, join page, Jellyfin | ⬜ not started |
+| 7. Authentik, enrollment, OIDC | ⬜ not started |
+| 8. Forward auth, MFA, fail-closed | ⬜ not started |
+| 9. Tests, incident report, dossier, defense | ⬜ not started |
+
+_Last update: 2026-11-28 by Juha. Ufw done on all VMs, stopping for today. Next up: Docker._
+
+---
+
+## 1. VMs and network
+- [x] 3 Debian 13 VMs: edge01 `.121`, media01 `.122`, game01 `.123` (all /16, gateway 10.20.0.1) — Juha
+- [x] Lab DNS 10.20.0.1 in `/etc/resolv.conf` on all VMs — Juha
+- [ ] Check the Proxmox host's own IP (expected `.120`) and note it in [ip-plan.md](docs/network/ip-plan.md)
+- [ ] Fill in the free-address check in [ip-plan.md](docs/network/ip-plan.md)
+- [ ] Measure CPU / RAM / disk on the Proxmox host → [resource-budget.md](docs/architecture/resource-budget.md) (`PVE-01`)
+- [ ] Check [vm-inventory.md](proxmox/vm-inventory.md) matches the real VMs
+
+## 2. Host security
+- [x] Personal non-root admin user with SSH key on every VM — Juha
+- [x] SSH: root login off, password login off — Juha
+- [x] ufw on all three VMs + Docker block on media01/game01 ([host-firewall.md](docs/operations/host-firewall.md)) — Juha
+- [x] Repo shared in `/opt/pixelpeak-groep3` for group `ssh-admins` — Juha
+- [ ] Teammate: own Linux account + SSH key on every VM, in `ssh-admins` (+ `docker` after phase 3)
+- [ ] Teammate: own fine-grained Git token, `git config --global --add safe.directory /opt/pixelpeak-groep3`
+- [ ] Test: SSH with a non-admin test user is refused (`BASE-04`)
+- [ ] Test: a random port (e.g. `nc -l 9999` on media01) is not reachable from the lab (`BASE-05`)
+- [ ] Time sync OK: `timedatectl` shows synchronized on all VMs
+- [ ] Listener inventory before Docker: `sudo ss -tulpn` per VM → `docs/operations/listeners/`
+
+## 3. Docker
+- [ ] Install Docker + Compose on all VMs: `sudo bash /opt/pixelpeak-groep3/scripts/install-docker.sh`
+- [ ] Add admins to the `docker` group, log out/in
+- [ ] Check `docker compose version` (v2) and `sudo iptables -L DOCKER-USER -n` shows our block on media01/game01
+- [ ] Listener inventory after Docker → compare with before
+
+## 4. Tailscale
+- [x] Tailscale on all three VMs with tags `tag:edge`, `tag:media`, `tag:game` — Juha
+- [x] Policy: IT admins SSH, everyone → edge01 80/443/53, `group:minecraft` → game01 25565 ([tailscale-policy.md](docs/access/tailscale-policy.md)) — Juha
+- [ ] Teammate joins the tailnet with their **own** account, added to `group:it-admins`
+- [ ] Decide who is tailnet admin and who is backup admin, note it in [tailscale-policy.md](docs/access/tailscale-policy.md)
+- [ ] Test identities: at least one playtester (in `group:minecraft`) and one media-only user (not in it)
+- [ ] DNS server on edge01 for `*.pixelpeak.test` (jellyfin, auth, admin, join, map, mc)
+- [ ] Split DNS in the Tailscale admin console: `pixelpeak.test` → edge01 (`DNS-01`)
+- [ ] Policy tests: playtester reaches game01:25565 (`VPN-02`), media user does not (`VPN-03`), playtester cannot SSH (`VPN-04`)
+- [ ] Path analysis: direct / relay / DERP with `tailscale ping` + visibility table (week 7)
+
+## 5. Minecraft + world map (game01)
+- [ ] Minecraft compose: fixed version, EULA, max 5 players, 2 GB heap / 2.5 GB limit, online-mode on, whitelist on, RCON off
+- [ ] Persistent volume, world survives a restart
+- [ ] Local join via 10.20.27.123 and via Tailscale (`MC-01`); non-member blocked, RCON 25575 closed (`MC-02`)
+- [ ] World map: generate once, serve with a small web container on `10.20.27.123:8082` (max 256 MB RAM)
+- [ ] Map port only reachable from edge01 (`MAP-03`)
+
+## 6. Traefik + web services
+- [ ] Traefik on edge01 (compose + static/dynamic config, like course Ch8), dashboard not open (`PRX-03`)
+- [ ] Join page on media01 (`media01/join-page/index.html`) via `join.pixelpeak.test`, no login (`WEB-01`, `WEB-02`)
+- [ ] Jellyfin on media01, port bound to `10.20.27.122:8096`, media read-only, 1 test video (≤ 1 GB) (`PRX-02`)
+- [ ] Traefik routes for jellyfin / auth / admin / join / map (`PRX-01`)
+- [ ] Jellyfin: Traefik as known proxy, WebSockets work, direct play works
+
+## 7. Authentik (media01)
+- [ ] Authentik + PostgreSQL compose (like course Ch9), DB not published, `.env` not in Git
+- [ ] Groups: `pp-pending-players`, `pp-playtesters`, `pp-map-viewers`, `pp-media-users`, `pp-it-admins`
+- [ ] 5 test users (pending, playtester, media, map, IT)
+- [ ] Invitation-only enrollment → new user lands in `pp-pending-players` (`IAM-03`); bad/expired invite refused (`IAM-04`)
+- [ ] Pending user has no access anywhere (`IAM-05`)
+- [ ] Jellyfin OIDC via SSO plugin, only `pp-media-users` (`JEL-01`, `JEL-02`)
+- [ ] Break-glass local Jellyfin admin (password NOT in Git)
+- [ ] Lifecycle doc: invited → pending → approved → deactivated ([enrollment-lifecycle.md](docs/access/))
+
+## 8. Forward auth + MFA
+- [ ] Admin app (`media01/adminapp/app.py`) via forward auth, only `pp-it-admins` + TOTP (`IAM-01`)
+- [ ] Map via forward auth, only `pp-map-viewers` (`MAP-01`, `MAP-02`)
+- [ ] Header spoofing test (`IAM-02`)
+- [ ] Authentik down → protected routes closed, join page still up (`FAIL-01`)
+
+## 9. Finish
+- [ ] All tests in [acceptance-tests.md](docs/testing/acceptance-tests.md) filled in with date, tester, result, evidence
+- [ ] Incident report (one real problem, multiple layers) → `docs/operations/incident-report.md`
+- [ ] Installation runbook (full rebuild guide) → [installation-runbook.md](docs/operations/installation-runbook.md) — Juha, from own notes
+- [ ] Process dossier complete + reflection ([process-dossier.md](docs/process-dossier.md))
+- [ ] Final architecture diagram in [overview.md](docs/architecture/overview.md)
+- [ ] Contribution + reflection per person ([contributions.md](docs/team/contributions.md))
+- [ ] Risk register up to date ([risk-register.md](docs/testing/risk-register.md))
+- [ ] Repo check: no passwords, tokens, invite links, e-mails or media files in Git
+- [ ] Git tag per milestone
+- [ ] Defense prep: both of us can explain the whole chain (Jellyfin + Minecraft) and run a negative test live

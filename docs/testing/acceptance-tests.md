@@ -1,0 +1,357 @@
+# Acceptance tests
+
+One central matrix. Every test records: date and tester, preconditions and identity used, action, expected result, actual result, status (`PASS` / `FAIL` / `BLOCKED`), short redacted evidence, issue link on deviation. A screenshot without this context is not evidence.
+
+## Summary
+
+| ID | Type | Test | Part | Status | Last run |
+|---|---|---|---|---|---|
+| [PVE-01](#pve-01) | resource | the three VMs stay within CPU, RAM and disk budget | 1 | not run | |
+| [SEC-01](#sec-01) | negative | Guest reaches no internal or management zone | 2 | not run | |
+| [SEC-02](#sec-02) | negative | Staff or playtester cannot reach a management interface | 2 | not run | |
+| [MGT-01](#mgt-01) | positive | an IT admin reaches the intended VM via SSH | 1 | not run | |
+| [VPN-01](#vpn-01) | positive | media user reaches Jellyfin via Traefik over Tailscale and still has to pass Authentik | 2 | not run | |
+| [VPN-02](#vpn-02) | positive | playtester reaches the Tailscale node of game01 on TCP/25565 | 2 | not run | |
+| [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | not run | |
+| [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | not run | |
+| [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | not run | |
+| [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | not run | |
+| [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | not run | |
+| [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | not run | |
+| [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | not run | |
+| [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | not run | |
+| [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | not run | |
+| [JEL-02](#jel-02) | negative | playtester without media group gets no Jellyfin access | 3 | not run | |
+| [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | not run | |
+| [IAM-02](#iam-02) | negative | self-supplied identity header does not bypass forward auth | 3 | not run | |
+| [IAM-03](#iam-03) | enrollment | valid time-limited invitation creates an account in pp-pending-players | 3 | not run | |
+| [IAM-04](#iam-04) | negative | invalid, expired or reused invitation is refused | 3 | not run | |
+| [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | not run | |
+| [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | not run | |
+| [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | not run | |
+| [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | not run | |
+| [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | not run | |
+| [FAIL-01](#fail-01) | outage | new Jellyfin login, admin app and map fail safe when IdP/outpost is down; join page stays up | 3 | not run | |
+| [MC-01](#mc-01) | positive | allowed and whitelisted playtester can join Minecraft | 2 | not run | |
+| [MC-02](#mc-02) | negative | non-allowed external user cannot reach Minecraft via Tailscale and RCON is unreachable | 2 | not run | |
+
+## Pre-checks (part 1, not in the mandatory list but proof a layer is ready)
+
+| ID | Test | Expected |
+|---|---|---|
+| BASE-01 | each VM pings the gateway and the other two VMs | replies |
+| BASE-02 | `apt-get update` and `getent hosts deb.debian.org` work on each VM | OK |
+| BASE-03 | `timedatectl` shows `System clock synchronized: yes` | yes |
+| BASE-04 | SSH with password, as root, or as a user outside `ssh-admins` is refused | `Permission denied (publickey)` |
+| BASE-05 | a port that is not allowed (e.g. a test listener `nc -l 9999` on media01) is not reachable from the lab | timeout (ufw blocks it) |
+| BASE-06 | `docker compose version` reports v2 and `hello-world` runs | OK |
+
+## Test records
+
+### PVE-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### SEC-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### SEC-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### MGT-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### VPN-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### VPN-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### VPN-03
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### VPN-04
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### DNS-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### PRX-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### PRX-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### PRX-03
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### WEB-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### WEB-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### JEL-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### JEL-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### IAM-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### IAM-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### IAM-03
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### IAM-04
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### IAM-05
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### IAM-06
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### MAP-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### MAP-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### MAP-03
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### FAIL-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### MC-01
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:
+
+### MC-02
+
+- Date / tester:
+- Preconditions / identity:
+- Action:
+- Expected:
+- Actual:
+- Status:
+- Evidence:
+- Issue:

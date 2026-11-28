@@ -1,0 +1,5 @@
+# Scripts and configs run on Linux VMs: always LF, even when edited on Windows
+* text=auto eol=lf
+*.sh text eol=lf
+*.conf text eol=lf
+*.rules text eol=lf

@@ -1,0 +1,23 @@
+# Secrets and local config
+.env
+*.env
+!.env.example
+**/secrets/
+*.key
+*.pem
+*.crt
+id_*
+# Runtime data that must never be committed
+**/data/
+**/media/
+**/world/
+**/world-map/output/
+*.mca
+*.sqlite
+*.db
+*.log
+# Editor/OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
