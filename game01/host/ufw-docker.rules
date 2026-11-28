@@ -1,0 +1,14 @@
+# Append to the END of /etc/ufw/after.rules on game01, then: sudo ufw reload
+# Why: ports published by Docker skip ufw's normal (INPUT) rules. Docker sends that
+# traffic through its DOCKER-USER chain instead, so we filter it there.
+# Rule: from the lab network (ens18), only edge01 (Traefik) may open new connections to containers.
+*filter
+:DOCKER-USER - [0:0]
+-A DOCKER-USER -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+-A DOCKER-USER -i ens18 -s 10.20.27.121 -j RETURN
+# Minecraft is the exception: open to the lab (the whitelist decides who may play)
+-A DOCKER-USER -i ens18 -p tcp -m conntrack --ctorigdstport 25565 -j RETURN
+-A DOCKER-USER -i ens18 -m conntrack --ctstate NEW -j LOG --log-prefix "pp-docker-deny: "
+-A DOCKER-USER -i ens18 -m conntrack --ctstate NEW -j DROP
+-A DOCKER-USER -j RETURN
+COMMIT
