@@ -1,4 +1,3 @@
-
 #!/bin/bash
 
 set -e
@@ -35,8 +34,15 @@ fi
 echo "Set password for $USERNAME:"
 passwd "$USERNAME"
 
-# Add user to sudo group
-usermod -aG sudo "$USERNAME"
+# Add user to the admin groups:
+#   sudo       -> may run commands as root
+#   ssh-admins -> may log in over SSH and work in /opt/pixelpeak-groep3
+#   docker     -> may run docker commands (only once Docker is installed)
+groupadd -f ssh-admins
+usermod -aG sudo,ssh-admins "$USERNAME"
+if getent group docker &>/dev/null; then
+    usermod -aG docker "$USERNAME"
+fi
 
 # Configure SSH
 USER_HOME=$(getent passwd "$USERNAME" | cut -d: -f6)
@@ -57,4 +63,6 @@ chmod 700 "$USER_HOME/.ssh"
 chmod 600 "$USER_HOME/.ssh/authorized_keys"
 
 echo "Successfully configured $USERNAME!"
+echo "Groups: $(id -nG "$USERNAME")"
 echo "SSH access and sudo privileges are ready."
+echo "Also run as $USERNAME once: git config --global --add safe.directory /opt/pixelpeak-groep3"
