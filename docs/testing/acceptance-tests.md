@@ -30,7 +30,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | not run | |
 | [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | not run | |
 | [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | not run | |
-| [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | not run | |
+| [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | BLOCKED | 2026-11-30 |
 | [FAIL-01](#fail-01) | outage | new Jellyfin login, admin app and map fail safe when IdP/outpost is down; join page stays up | 3 | not run | |
 | [MC-01](#mc-01) | positive | allowed and whitelisted playtester can join Minecraft | 2 | PASS | 2026-11-30 |
 | [MC-02](#mc-02) | negative | non-allowed external user cannot reach Minecraft via Tailscale and RCON is unreachable | 2 | PASS | 2026-11-30 |
@@ -317,14 +317,12 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### MAP-03
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-11-30, Arthur.
+- Preconditions / identity: the static map is served on the game01 lab address. Backend checks originate from edge01 (allowed source) and media01 (outside the allowlist).
+- Action: run `curl -fsSI http://10.20.27.123:8082/map.png` from edge01 and `curl --connect-timeout 3 -I http://10.20.27.123:8082/map.png` from media01.
+- Expected: edge01 reaches the PNG and media01 times out.
+- Actual / evidence: the request from edge01 succeeded and the request from media01 timed out, as reported by Arthur. [World map deployment log](../process-dossier.md#6-static-world-map)
+- Status: BLOCKED for the full test. The two backend checks passed. Direct end-user and spoofed identity-header checks remain pending for the final route through Traefik and Authentik.
 
 ### FAIL-01
 

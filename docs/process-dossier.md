@@ -92,11 +92,16 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - On 2026-11-30, Arthur deployed vanilla Minecraft Java 26.3 from commit `5f9de63`. The container stores the world and Minecraft's own whitelist in a named Docker volume. Admins update the whitelist through the local console pipe while the server is running. [Installation runbook](operations/installation-runbook.md#5-deploy-minecraft-on-game01)
 - The approved Java profile joined `mc.pixelpeak.test` over Tailscale and `10.20.27.123:25565` via NetBird. Tailscale was disconnected during the lab-side join, so the test exercised the lab address through the NetBird route. [VPN-02](testing/acceptance-tests.md#vpn-02) and [MC-01](testing/acceptance-tests.md#mc-01)
 - A tailnet identity outside `group:minecraft` could not connect to the game port. From a reachable client Minecraft rejected a Java profile outside the whitelist. The lab-side RCON port was unreachable. [VPN-03](testing/acceptance-tests.md#vpn-03) and [MC-02](testing/acceptance-tests.md#mc-02)
-- The test block was still present after restarting the Minecraft container and rejoining. The VPN path analysis and world map remain open.
+- The test block was still present after restarting the Minecraft container and rejoining. The VPN path analysis remains open.
 
 ### Lab-side DNS verification
 
 - On 2026-11-30, Arthur connected to the lab through NetBird with Tailscale disconnected. Direct queries to `10.20.27.121` returned the edge01 lab address for all five web names and `10.20.27.123` for Minecraft. [DNS-01](testing/acceptance-tests.md#dns-01)
+
+### 6. Static world map
+
+- On 2026-11-30, Arthur deployed the map backend from commit `8c7bc87`. mcmap 3.0.4 generated an isometric PNG from the lab world. We chose the one-time static export because the assignment calls for a snapshot of a limited explored area. The first render run took about 12 minutes. [Installation runbook](operations/installation-runbook.md#6-generate-and-serve-the-world-map)
+- Nginx on game01 serves the PNG on `10.20.27.123:8082`. The request from edge01 succeeded and the request from media01 timed out. The map group, header and fail-closed checks follow the Traefik and Authentik deployment. [MAP-03](testing/acceptance-tests.md#map-03)
 
 ---
 
