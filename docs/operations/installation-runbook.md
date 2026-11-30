@@ -101,3 +101,37 @@ Coordinate with the tailnet admin to add an approved tester's Tailscale identity
 | Persistence | Place a block in the world, disconnect, run `sudo docker compose restart minecraft`, then rejoin once healthy. | The block and world are still there. |
 
 Record the results and the tester roles in the [acceptance matrix](../testing/acceptance-tests.md).
+
+## 6. Generate and serve the world map
+
+This is the one-time static export allowed by Chapter 11 §6.10. `map-render` runs manually and reads the Minecraft volume without write access. mcmap 3.0.4 supports the Java 26.3 world format. It renders a radius of 128 blocks at up to one vCPU and 1 GiB of RAM. Only the PNG and the web page are served by the web container. [mcmap release](https://github.com/spoutn1k/mcmap/releases/tag/v3.0.4)
+
+In Minecraft, press F3 in an explored area and note the block X and Z coordinates. On `game01`, pull the deployment config and work from the `game01` directory. Stop Minecraft during the export so the world is flushed to disk and the render can use its memory budget.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only && cd game01
+sudo docker compose stop minecraft
+```
+
+Replace `120 -80` with the X and Z values you noted. The first run also builds the renderer.
+
+```bash
+sudo docker compose run --rm --build map-render 120 -80
+```
+
+Start Minecraft again after the render completes or fails.
+
+```bash
+sudo docker compose up -d --wait minecraft
+```
+
+The renderer reports the coordinates and PNG size. The output is `world-map/output/map.png` and is ignored by Git. Before starting the web container, check `sudo iptables -S DOCKER-USER` on `game01` for the lab-interface drop and the edge01 exception from the [host firewall rules](host-firewall.md#verify-after-installing-docker).
+
+```bash
+sudo docker compose up -d --wait world-map
+sudo docker compose ps
+```
+
+From `edge01`, run `curl -fsSI http://10.20.27.123:8082/map.png`. Expect HTTP `200` and `Content-Type: image/png`. From `media01`, run `curl --connect-timeout 3 -I http://10.20.27.123:8082/map.png`. Expect a timeout. The map is served only on the lab address of `game01`, with edge01 allowed by both the firewall and Nginx. Record the backend reachability evidence for [MAP-03](../testing/acceptance-tests.md#map-03).
+
+Add the `map.pixelpeak.test` Traefik route once Authentik forward auth is ready for `pp-map-viewers`. Use that route to test group access, header spoofing and fail-closed behavior. [MAP-01](../testing/acceptance-tests.md#map-01) and [MAP-02](../testing/acceptance-tests.md#map-02)

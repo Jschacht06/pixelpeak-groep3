@@ -25,5 +25,33 @@ services:
     volumes:
       - minecraft-data:/data
 
+  map-render:
+    profiles: [render]
+    build: ./world-map/renderer
+    network_mode: none
+    cpus: 1
+    mem_limit: 1g
+    environment:
+      OMP_NUM_THREADS: "1"
+    volumes:
+      - minecraft-data:/data:ro
+      - ./world-map/output:/output
+
+  world-map:
+    image: nginx/nginx-unprivileged:1.30.8-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "10.20.27.123:8082:8080/tcp"
+    volumes:
+      - ./world-map/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./world-map/index.html:/usr/share/nginx/html/index.html:ro
+      - ./world-map/output:/map-output:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/map.png"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
 volumes:
   minecraft-data:
