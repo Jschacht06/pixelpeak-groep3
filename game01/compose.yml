@@ -1,0 +1,29 @@
+services:
+  minecraft:
+    image: ghcr.io/itzg/minecraft-server:2026.11.0-java25
+    restart: unless-stopped
+    stop_grace_period: 1m
+    cpus: 2
+    mem_limit: 2560m
+    ports:
+      - "10.20.27.123:25565:25565/tcp"
+      - "100.74.79.75:25565:25565/tcp"
+    environment:
+      TYPE: VANILLA
+      VERSION: "26.3"
+      EULA: "${MINECRAFT_EULA:-false}"
+      INIT_MEMORY: 1G
+      MAX_MEMORY: 2G
+      MAX_PLAYERS: "5"
+      VIEW_DISTANCE: "6"
+      SIMULATION_DISTANCE: "4"
+      ONLINE_MODE: "true"
+      ENABLE_WHITELIST: "true"
+      ENFORCE_WHITELIST: "true"
+      ENABLE_RCON: "false"
+      CREATE_CONSOLE_IN_PIPE: "true"
+    volumes:
+      - minecraft-data:/data
+
+volumes:
+  minecraft-data:

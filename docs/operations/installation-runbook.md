@@ -54,3 +54,50 @@ In the Tailscale admin console under **DNS**, add `100.95.92.24` as a custom nam
 ```
 
 Jellyfin, Authentik, admin, join and map resolve to `edge01`. Minecraft resolves to `game01`. On Tailscale those answers should be `100.95.92.24` and `100.74.79.75`, respectively. Queries to the lab DNS listener return `10.20.27.121` and `10.20.27.123`. Save the split DNS results for [DNS-01](../testing/acceptance-tests.md#dns-01).
+
+## 5. Deploy Minecraft on game01
+
+The [Compose file](../../game01/compose.yml) pins vanilla Minecraft Java Edition 26.3 and the itzg Java 25 image. Docker publishes TCP/25565 on the lab and Tailscale addresses of `game01`. The world is stored in a named volume at `/data`. The image provides the health check. [Minecraft Java Edition 26.3](https://feedback.minecraft.net/hc/en-us/articles/48913133328013-Minecraft-Java-Edition-26-3)
+
+Pull the config on `game01` and open the local `.env`.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only && cd game01 && nano .env
+```
+
+Set `MINECRAFT_EULA=true` after accepting the Minecraft EULA. [Minecraft EULA](https://www.minecraft.net/en-us/eula)
+
+```dotenv
+MINECRAFT_EULA=true
+```
+
+Run `sudo docker compose up -d --wait` from `game01`. Confirm the container is healthy and the two port bindings are present with `sudo docker compose ps`. If startup fails, check `sudo docker compose logs --tail 60 minecraft`.
+
+### Manage the Minecraft whitelist
+
+Minecraft stores its whitelist in `/data/whitelist.json` in the same persistent volume as the world. Use the local console pipe through SSH on `game01` to update it while the server is running. RCON stays disabled. [itzg console commands](https://docker-minecraft-server.readthedocs.io/en/latest/sending-commands/commands/#when-rcon-is-disabled)
+
+Replace `ExampleJavaName` with the player's Minecraft Java profile name. Run `add` for approval and `remove` for offboarding. `list` writes the current players to the server log, which can be checked with `sudo docker compose logs --tail 20 minecraft`.
+
+```bash
+sudo docker compose exec -T --user 1000 minecraft mc-send-to-console whitelist add ExampleJavaName
+sudo docker compose exec -T --user 1000 minecraft mc-send-to-console whitelist list
+sudo docker compose exec -T --user 1000 minecraft mc-send-to-console whitelist remove ExampleJavaName
+```
+
+Chapter 11 §6.6 treats approval and offboarding as three separate steps. Update `pp-playtesters` in Authentik, `group:minecraft` in Tailscale, and the Minecraft whitelist on `game01`. The Java profile name and Tailscale identity are recorded for the approved player in their respective systems.
+
+### Verify access and persistence
+
+Coordinate with the tailnet admin to add an approved tester's Tailscale identity to the existing `group:minecraft`. The Minecraft whitelist uses the Java profile name, while the tailnet group uses the Tailscale identity.
+
+| Test | Client and action | Expected result |
+|---|---|---|
+| `VPN-02`, `MC-01` | As a whitelisted tailnet playtester, run `Test-NetConnection mc.pixelpeak.test -Port 25565` in PowerShell and connect to that name in Minecraft Java 26.3. | The name resolves to `100.74.79.75`, TCP succeeds, and the player joins. |
+| `MC-01` | From a lab-side client, connect to `10.20.27.123:25565` using the approved Minecraft Java profile. | The player joins via the lab address. |
+| `VPN-03`, `MC-02` | As a media-only tailnet user outside `group:minecraft`, run `Test-NetConnection 100.74.79.75 -Port 25565`. | `TcpTestSucceeded` is `False`. |
+| Whitelist | Try joining from a reachable client with a second Java profile outside the whitelist. | Minecraft rejects the login. |
+| `MC-02` | From the lab, run `Test-NetConnection 10.20.27.123 -Port 25575`. Check the server property with `sudo docker compose exec minecraft grep '^enable-rcon=' /data/server.properties`. | TCP fails and the property is `enable-rcon=false`. |
+| Persistence | Place a block in the world, disconnect, run `sudo docker compose restart minecraft`, then rejoin once healthy. | The block and world are still there. |
+
+Record the results and the tester roles in the [acceptance matrix](../testing/acceptance-tests.md).
