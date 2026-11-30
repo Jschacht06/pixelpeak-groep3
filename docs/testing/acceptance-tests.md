@@ -9,7 +9,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [PVE-01](#pve-01) | resource | the three VMs stay within CPU, RAM and disk budget | 1 | not run | |
 | [SEC-01](#sec-01) | negative | Guest reaches no internal or management zone | 2 | not run | |
 | [SEC-02](#sec-02) | negative | Staff or playtester cannot reach a management interface | 2 | not run | |
-| [MGT-01](#mgt-01) | positive | an IT admin reaches the intended VM via SSH | 1 | not run | |
+| [MGT-01](#mgt-01) | positive | an IT admin reaches the intended VM via SSH | 1 | PASS | 2026-11-30 |
 | [VPN-01](#vpn-01) | positive | media user reaches Jellyfin via Traefik over Tailscale and still has to pass Authentik | 2 | not run | |
 | [VPN-02](#vpn-02) | positive | playtester reaches the Tailscale node of game01 on TCP/25565 | 2 | not run | |
 | [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | not run | |
@@ -44,7 +44,14 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | BASE-03 | `timedatectl` shows `System clock synchronized: yes` | yes |
 | BASE-04 | SSH with password, as root, or as a user outside `ssh-admins` is refused | `Permission denied (publickey)` |
 | BASE-05 | a port that is not allowed (e.g. a test listener `nc -l 9999` on media01) is not reachable from the lab | timeout (ufw blocks it) |
-| BASE-06 | `docker compose version` reports v2 and `hello-world` runs | OK |
+| BASE-06 | the `docker compose` plugin reports its version and `hello-world` runs | OK |
+
+### Baseline evidence
+
+- `BASE-03` PASS on 2026-11-30 (Arthur). `timedatectl status` showed `System clock synchronized: yes` and `NTP service: active` on edge01, media01 and game01.
+- `BASE-04` configuration checked on 2026-11-28 (Juha). `sudo sshd -T` showed root and password login disabled on all three VMs. The negative login attempts are pending.
+- `BASE-06` PASS on 2026-11-30 (Arthur). On edge01, media01 and game01, `sudo docker version --format '{{.Server.Version}}'` returned `29.10.1`, `docker compose version` returned `v5.8.1`, and `sudo docker run --rm hello-world` printed `Hello from Docker!`.
+- Arthur captured the listeners on 2026-11-30. The [pre-Docker inventory](../operations/listeners/before-docker.md) and [post-Docker inventory](../operations/listeners/after-docker.md) matched on all three VMs.
 
 ## Test records
 
@@ -83,14 +90,13 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### MGT-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-11-30, Arthur. Earlier check on 2026-11-28 by Juha.
+- Preconditions / identity: personal non-root IT admin accounts with SSH keys.
+- Action: connect to the three VMs over SSH, then run `hostname` and `whoami` in each session. Juha's earlier check used the Tailscale address of edge01.
+- Expected: the administrator gets a shell on each intended VM under their personal account.
+- Actual: Arthur reached edge01, media01 and game01 as `arthur`. Juha previously reached edge01 from both laptop and desktop over Tailscale.
+- Status: PASS.
+- Evidence: `hostname` returned `edge01`, `media01` and `game01` in the respective sessions. `whoami` returned `arthur` on all three. See the [process dossier](../process-dossier.md#2-host-security-baseline).
 
 ### VPN-01
 

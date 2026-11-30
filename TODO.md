@@ -8,17 +8,17 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 
 | Phase | Status |
 |---|---|
-| 1. VMs and network | ✅ done |
-| 2. Host security (SSH, firewall) | ✅ done |
-| 3. Docker | ⏳ next |
-| 4. Tailscale policy + Split DNS | 🟡 half |
+| 1. VMs and network | 🟡 VMs up, Proxmox checks pending |
+| 2. Host security (SSH, firewall) | 🟡 configured, negative tests pending |
+| 3. Docker | 🟡 installed and smoke-tested on all three VMs |
+| 4. Tailscale policy + Split DNS | 🟡 VPN baseline in place, DNS next |
 | 5. Minecraft + world map | ⬜ not started |
 | 6. Traefik, join page, Jellyfin | ⬜ not started |
 | 7. Authentik, enrollment, OIDC | ⬜ not started |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Last update: 2026-11-28 by Juha. Ufw done on all VMs, stopping for today. Next up: Docker._
+_Updated 2026-11-30. Arthur verified SSH access, installed Docker and Compose on all three VMs and loaded the saved Docker firewall rules on media01 and game01._
 
 ---
 
@@ -36,17 +36,21 @@ _Last update: 2026-11-28 by Juha. Ufw done on all VMs, stopping for today. Next 
 - [x] ufw on all three VMs + Docker block on media01/game01 ([host-firewall.md](docs/operations/host-firewall.md)) — Juha
 - [x] Repo shared in `/opt/pixelpeak-groep3` for group `ssh-admins` — Juha
 - [x] Teammate: own Linux account + SSH key on every VM via `sudo ./scripts/add-it-admin.sh` (adds `sudo` + `ssh-admins`, and `docker` if installed)
-- [ ] Teammate: own fine-grained Git token, `git config --global --add safe.directory /opt/pixelpeak-groep3`
+- [x] Arthur: verify SSH access to all three VMs (`MGT-01`)
+- [x] Arthur: use the laptop for edits and pushes, and the public GitHub repo for VM pulls
 - [ ] Test: SSH with a non-admin test user is refused (`BASE-04`)
 - [ ] Test: a random port (e.g. `nc -l 9999` on media01) is not reachable from the lab (`BASE-05`)
-- [ ] Time sync OK: `timedatectl` shows synchronized on all VMs
-- [ ] Listener inventory before Docker: `sudo ss -tulpn` per VM → `docs/operations/listeners/`
+- [x] Time sync OK: `timedatectl` shows synchronized on all VMs (`BASE-03`) — Arthur
+- [x] Capture `sudo ss -tulpn` on all three VMs before Docker ([listener inventory](docs/operations/listeners/before-docker.md)) — Arthur
 
 ## 3. Docker
-- [ ] Install Docker + Compose on all VMs (Docker's official apt repo, see docs.docker.com "Install Docker Engine on Debian")
+- [x] Install Docker Engine and confirm `docker compose` works on all three VMs ([runbook](docs/operations/installation-runbook.md#3-install-docker-and-compose)) — Arthur
 - [ ] Add admins to the `docker` group, log out/in
-- [ ] Check `docker compose version` (v2) and `sudo iptables -L DOCKER-USER -n` shows our block on media01/game01
-- [ ] Listener inventory after Docker → compare with before
+- [x] Verify the saved `DOCKER-USER` block is loaded on media01 and game01 after `sudo ufw reload` — Arthur
+- [x] Record Docker Engine version `29.10.1` on all three VMs — Arthur
+- [x] Record Compose `v5.8.1` and the successful `hello-world` run on all three VMs (`BASE-06`) — Arthur
+- [x] Compare pre- and post-Docker listeners on all three VMs ([comparison](docs/operations/listeners/after-docker.md)) — Arthur
+- [ ] Verify the Docker log rotation settings in the [resource budget](docs/architecture/resource-budget.md)
 
 ## 4. Tailscale
 - [x] Tailscale on all three VMs with tags `tag:edge`, `tag:media`, `tag:game` — Juha

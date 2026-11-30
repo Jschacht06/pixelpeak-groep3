@@ -34,7 +34,7 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 ### 2. Host security baseline
 
 - Date / who: 2026-11-28, Juha
-- Done so far: personal non-root user with sudo and an SSH key on each VM; root login over SSH disabled. Git on the VMs uses a fine-grained token scoped to this repo only.
+- Done so far: personal non-root user with sudo and an SSH key on each VM. Root login over SSH is disabled.
 - Check 2026-11-28 `sudo sshd -T`: `permitrootlogin no`, `passwordauthentication no` on all three VMs (BASE-04 config side).
 - Repo location on the VMs: `/opt/pixelpeak-groep3`, group `ssh-admins` (setgid, `core.sharedRepository group`) so every admin can work in it, not only the one who cloned it.
 - Host firewall (2026-11-28): ufw on all three VMs, default deny incoming, see [host-firewall.md](operations/host-firewall.md). Evidence media01 `sudo ufw status verbose`:
@@ -46,7 +46,9 @@ How this environment was built, in order. Each entry: what we did, why, how we c
   41641/udp                  ALLOW IN    Anywhere
   ```
   Second SSH session after enabling: works (no lock-out).
-- Still to do: listener inventory, verify the Docker block once Docker runs.
+- On 2026-11-30, Arthur opened SSH sessions on edge01, media01 and game01. `hostname` and `whoami` confirmed the intended hosts and the personal admin account. On all three, `timedatectl status` showed `System clock synchronized: yes` and `sudo ufw status verbose` showed an active firewall with default deny incoming. See [MGT-01](testing/acceptance-tests.md#mgt-01), [baseline pre-checks](testing/acceptance-tests.md#baseline-evidence), and the [pre-Docker listener inventory](operations/listeners/before-docker.md).
+- Arthur will edit and push from the laptop. VMs can pull over HTTPS from the public repository without a personal token.
+- The negative SSH and host firewall tests (`BASE-04`, `BASE-05`) are pending.
 
 ### 2b. Tailscale nodes (started early, for remote access)
 
@@ -61,17 +63,20 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - Still to do: Split DNS.
 - Planned (update when done): created one personal admin account per team member with `scripts/add-it-admin.sh` (user + SSH key + groups `sudo`, `ssh-admins`), hardened sshd, set up ufw ([host-firewall.md](operations/host-firewall.md)). First drafted nftables, switched to ufw because the team knows it better; ufw needs an extra Docker block (ADR-003).
 - Why: [ADR-003](architecture/decisions/ADR-003-host-firewall.md); assignment 6.1. Temporary wider SSH scope is risk R-01.
-- Checks: MGT-01, BASE-03, BASE-04, BASE-05. Listener inventory `*-before-docker.txt`.
+- Checks: MGT-01, BASE-03, BASE-04, BASE-05. See the [pre-Docker listener inventory](operations/listeners/before-docker.md).
 - Problems and fixes:
 - Commits / tags:
 
 ### 3. Docker and Compose
 
-- Date / who:
-- What we did: installed Docker Engine + Compose v2 from Docker's official apt repo on all three VMs. Versions: _fill in from `docker version` and `docker compose version`_.
-- Why: Docker's official apt repo gives current Docker Engine + Compose v2.
-- Checks: BASE-06; listener inventory `*-after-docker.txt` (compare with before: Docker itself should add no listening port).
-- Problems and fixes:
+- Date / who: 2026-11-30, Arthur.
+- What we did: installed Docker Engine and the Compose plugin on all three Debian VMs using Docker's official convenience installer. Compose worked on each VM. See the [installation runbook](operations/installation-runbook.md#3-install-docker-and-compose).
+- Why: the installer sets up Docker's apt repository and installs the packages in one step on the lab VMs.
+- Problem and fix: `DOCKER-USER` was empty on media01 and game01 after installation. The host-specific rules were already saved in `/etc/ufw/after.rules`. `sudo ufw reload` loaded them on both VMs.
+- Evidence: `sudo iptables -S DOCKER-USER` showed the `ens18` rule for edge01, the logging and drop rules on both VMs, and the TCP/25565 exception on game01. End-to-end tests of backend isolation follow service deployment.
+- Version check: `sudo docker version --format '{{.Server.Version}}'` returned `29.10.1` on edge01, media01 and game01.
+- Smoke test: `docker compose version` returned `v5.8.1` and `sudo docker run --rm hello-world` printed `Hello from Docker!` on all three VMs. [BASE-06](testing/acceptance-tests.md#baseline-evidence) passed.
+- Listener comparison: `sudo ss -tulpn` showed the same SSH and Tailscale listeners on all three VMs before and after Docker installation. See the [post-Docker inventory](operations/listeners/after-docker.md).
 - Commits / tags:
 
 ---
@@ -81,7 +86,7 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 | Source | Used for |
 |---|---|
 | ufw manual (`man ufw`, `/etc/ufw/after.rules`) | host firewall rules |
-| Docker docs "Install Docker Engine on Debian" | apt repo setup for Docker |
+| [Docker quick install](https://docs.docker.com/get-docker/engine/) | convenience installer and `hello-world` smoke test |
 | Docker docs "Packet filtering and firewalls" | why published ports bypass INPUT (ADR-005) |
 | _add more as you go_ | |
 

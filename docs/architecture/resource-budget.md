@@ -14,7 +14,7 @@ Rules we follow:
 
 - RAM is fixed per VM (ballooning off), so the sum never exceeds physical RAM and the host does not swap.
 - At least 15 GB storage stays free on the host. Check with `pvesm status` and `df -h` after each milestone.
-- Docker logs are capped (10 MB x 3 files per container) via `/etc/docker/daemon.json`.
+- The [Docker daemon config](../../scripts/files/daemon.json) sets a target of three 10 MB log files per container. Verify it is in place at `/etc/docker/daemon.json` on each VM before deploying services.
 - During Jellyfin and Minecraft tests we record CPU, RAM and disk (`PVE-01`).
 
 ## Measurements
