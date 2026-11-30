@@ -60,7 +60,7 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - Problem and fix: SSH over Tailscale timed out. The SSH grant used `autogroup:it-admin` (Tailscale's built-in IT-admin role) instead of our `group:it-admins`; fixed.
 - Problem and fix: desktop (no NetBird, Tailscale only) still timed out right after joining. `tailscale ping` worked (direct path), `Test-NetConnection 100.95.92.24 -Port 22` later succeeded; SSH works via the Tailscale IP. Lab IPs are not reachable from the desktop, as intended (no subnet router). MagicDNS names don't resolve on the desktop (Tailscale health warning: DNS config locked by another process), so we use an SSH config with the 100.x addresses.
 - Evidence MGT-01: IT admin SSH to edge01 over Tailscale from laptop and desktop, 2026-11-28.
-- Still to do: Split DNS.
+- Follow-up: [CoreDNS and split DNS](#4-coredns-and-split-dns).
 - Planned (update when done): created one personal admin account per team member with `scripts/add-it-admin.sh` (user + SSH key + groups `sudo`, `ssh-admins`), hardened sshd, set up ufw ([host-firewall.md](operations/host-firewall.md)). First drafted nftables, switched to ufw because the team knows it better; ufw needs an extra Docker block (ADR-003).
 - Why: [ADR-003](architecture/decisions/ADR-003-host-firewall.md); assignment 6.1. Temporary wider SSH scope is risk R-01.
 - Checks: MGT-01, BASE-03, BASE-04, BASE-05. See the [pre-Docker listener inventory](operations/listeners/before-docker.md).
@@ -78,6 +78,12 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - Smoke test: `docker compose version` returned `v5.8.1` and `sudo docker run --rm hello-world` printed `Hello from Docker!` on all three VMs. [BASE-06](testing/acceptance-tests.md#baseline-evidence) passed.
 - Listener comparison: `sudo ss -tulpn` showed the same SSH and Tailscale listeners on all three VMs before and after Docker installation. See the [post-Docker inventory](operations/listeners/after-docker.md).
 - Commits / tags:
+
+### 4. CoreDNS and split DNS
+
+- On 2026-11-30, Arthur deployed CoreDNS on edge01 from commit `a60cf3e`. The Corefile serves `pixelpeak.test` on both the lab and Tailscale addresses and returns addresses for the network used to query it. [Installation runbook](operations/installation-runbook.md#4-set-up-coredns-and-tailscale-split-dns)
+- From the Windows laptop, direct queries to `100.95.92.24` worked for Jellyfin and Minecraft. The first queries using the normal Windows resolver returned `DNS_ERROR_RCODE_NAME_ERROR` because the restricted nameserver had yet to be added in the Tailscale admin console.
+- Arthur added `100.95.92.24` as the restricted nameserver for `pixelpeak.test`. Windows then resolved Jellyfin, the map and Minecraft without a client setting change. The lab-side query remains open. [DNS-01](testing/acceptance-tests.md#dns-01)
 
 ---
 

@@ -11,14 +11,14 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 1. VMs and network | 🟡 VMs up, Proxmox checks pending |
 | 2. Host security (SSH, firewall) | 🟡 configured, negative tests pending |
 | 3. Docker | 🟡 installed and smoke-tested on all three VMs |
-| 4. Tailscale policy + Split DNS | 🟡 VPN baseline in place, DNS next |
+| 4. Tailscale policy + Split DNS | 🟡 Split DNS verified, VPN policy tests pending |
 | 5. Minecraft + world map | ⬜ not started |
 | 6. Traefik, join page, Jellyfin | ⬜ not started |
 | 7. Authentik, enrollment, OIDC | ⬜ not started |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-11-30. Arthur verified SSH access, installed Docker and Compose on all three VMs and loaded the saved Docker firewall rules on media01 and game01._
+_Updated 2026-11-30. Arthur verified CoreDNS on edge01 and Tailscale split DNS for Jellyfin, the map and Minecraft._
 
 ---
 
@@ -58,8 +58,9 @@ _Updated 2026-11-30. Arthur verified SSH access, installed Docker and Compose on
 - [ ] Teammate joins the tailnet with their **own** account, added to `group:it-admins`
 - [ ] Decide who is tailnet admin and who is backup admin, note it in [tailscale-policy.md](docs/access/tailscale-policy.md)
 - [ ] Test identities: at least one playtester (in `group:minecraft`) and one media-only user (not in it)
-- [ ] DNS server on edge01 for `*.pixelpeak.test` (jellyfin, auth, admin, join, map, mc)
-- [ ] Split DNS in the Tailscale admin console: `pixelpeak.test` → edge01 (`DNS-01`)
+- [x] Deploy CoreDNS on edge01 with records for jellyfin, auth, admin, join, map and mc — Arthur
+- [x] Verify Tailscale split DNS for `pixelpeak.test` ([DNS-01](docs/testing/acceptance-tests.md#dns-01)) — Arthur
+- [ ] From a lab-side client, query `10.20.27.121` and verify the lab answers for the web names and Minecraft
 - [ ] Policy tests: playtester reaches game01:25565 (`VPN-02`), media user does not (`VPN-03`), playtester cannot SSH (`VPN-04`)
 - [ ] Path analysis: direct / relay / DERP with `tailscale ping` + visibility table (week 7)
 

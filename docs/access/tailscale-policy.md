@@ -42,8 +42,13 @@ Paste in the admin console under **Access controls**. Replace the e-mail placeho
 }
 ```
 
+## Split DNS
+
+The project tailnet has `100.95.92.24` (edge01) as a custom nameserver restricted to `pixelpeak.test`. CoreDNS returns the edge01 Tailscale address for the web names and the game01 Tailscale address for `mc.pixelpeak.test`. [DNS-01](../testing/acceptance-tests.md#dns-01)
+
 ## Change log
 
 | Date | Change | Why | Tested with |
 |---|---|---|---|
 | 2026-11-28 | first policy: tags, IT SSH, web/DNS on edge01, Minecraft group | remote admin access + least privilege | MGT-01 |
+| 2026-11-30 | added the restricted nameserver for `pixelpeak.test` in the tailnet DNS settings | resolve project names over Tailscale | DNS-01 |

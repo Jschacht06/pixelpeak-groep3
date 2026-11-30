@@ -40,7 +40,7 @@ No secrets in Git. Each host has a local `.env` (ignored); `.env.example` lists 
 | Milestone | Tag | Status |
 |---|---|---|
 | Baseline, VMs, network, host security (weeks 1 to 4) | `m4-baseline` | SSH, UFW, Docker and Compose in place. Baseline evidence and tests in progress. |
-| Tailscale, Split DNS, Minecraft (weeks 5 to 7) | `m7-vpn` | Tailscale nodes and admin access in place. Split DNS and Minecraft pending. |
+| Tailscale, Split DNS, Minecraft (weeks 5 to 7) | `m7-vpn` | Tailscale admin access and split DNS verified. Minecraft and VPN policy tests pending. |
 | Traefik, Jellyfin, join page, map (week 8) | `m8-proxy` | not started |
 | Authentik, OIDC, forward auth, MFA (weeks 9 to 10) | `m10-identity` | not started |
 | Integration, tests, dossier (week 11) | `m11-final` | not started |

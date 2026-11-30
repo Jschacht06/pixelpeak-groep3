@@ -14,7 +14,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [VPN-02](#vpn-02) | positive | playtester reaches the Tailscale node of game01 on TCP/25565 | 2 | not run | |
 | [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | not run | |
 | [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | not run | |
-| [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | not run | |
+| [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
 | [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | not run | |
 | [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | not run | |
 | [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | not run | |
@@ -144,14 +144,13 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### DNS-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-11-30, Arthur.
+- Preconditions / identity: Windows laptop connected to the PixelPeak tailnet. CoreDNS running on edge01 and `100.95.92.24` configured as the restricted nameserver for `pixelpeak.test`.
+- Action: run `Resolve-DnsName` for the three names with `-Type A -DnsOnly -NoHostsFile` and without a `-Server` override.
+- Expected: Jellyfin and map return the edge01 Tailscale address. Minecraft returns the game01 Tailscale address.
+- Actual / evidence: `jellyfin.pixelpeak.test` and `map.pixelpeak.test` both returned `100.95.92.24`. `mc.pixelpeak.test` returned `100.74.79.75`. All three were A records with a 60-second TTL.
+- Status: PASS for tailnet split DNS. The lab-side query is tracked in [TODO](../../TODO.md#4-tailscale).
+- Issue: the initial attempt returned `DNS_ERROR_RCODE_NAME_ERROR`. Adding the missing restricted nameserver fixed it. [Process dossier](../process-dossier.md#4-coredns-and-split-dns)
 
 ### PRX-01
 
