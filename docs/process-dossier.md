@@ -48,7 +48,9 @@ How this environment was built, in order. Each entry: what we did, why, how we c
   Second SSH session after enabling: works (no lock-out).
 - On 2026-11-30, Arthur opened SSH sessions on edge01, media01 and game01. `hostname` and `whoami` confirmed the intended hosts and the personal admin account. On all three, `timedatectl status` showed `System clock synchronized: yes` and `sudo ufw status verbose` showed an active firewall with default deny incoming. See [MGT-01](testing/acceptance-tests.md#mgt-01), [baseline pre-checks](testing/acceptance-tests.md#baseline-evidence), and the [pre-Docker listener inventory](operations/listeners/before-docker.md).
 - Arthur will edit and push from the laptop. VMs can pull over HTTPS from the public repository without a personal token.
-- The negative SSH and host firewall tests (`BASE-04`, `BASE-05`) are pending.
+- The negative SSH test (`BASE-04`) remains open.
+- On 2026-11-30, SSH to media01's lab address over NetBird timed out. The later TCP/9999 probe reached `ens18` from a source outside the `10.20.0.0/16` SSH allow range, and UFW logged the drop. The TCP/22 timeout has no matching firewall log in the captured evidence. Disconnecting Tailscale ended the SSH session that was running the listener, so Arthur repeated the test from game01 across the lab network.
+- The retest passed with the listener active. The connection from game01 timed out and media01 logged the matching drops on `ens18`. [Baseline evidence](testing/acceptance-tests.md#baseline-evidence)
 
 ### 2b. Tailscale nodes (started early, for remote access)
 
@@ -83,14 +85,18 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 
 - On 2026-11-30, Arthur deployed CoreDNS on edge01 from commit `a60cf3e`. The Corefile serves `pixelpeak.test` on both the lab and Tailscale addresses and returns addresses for the network used to query it. [Installation runbook](operations/installation-runbook.md#4-set-up-coredns-and-tailscale-split-dns)
 - From the Windows laptop, direct queries to `100.95.92.24` worked for Jellyfin and Minecraft. The first queries using the normal Windows resolver returned `DNS_ERROR_RCODE_NAME_ERROR` because the restricted nameserver had yet to be added in the Tailscale admin console.
-- Arthur added `100.95.92.24` as the restricted nameserver for `pixelpeak.test`. Windows then resolved Jellyfin, the map and Minecraft without a client setting change. The lab-side query remains open. [DNS-01](testing/acceptance-tests.md#dns-01)
+- Arthur added `100.95.92.24` as the restricted nameserver for `pixelpeak.test`. Windows then resolved Jellyfin, the map and Minecraft without a client setting change. [DNS-01](testing/acceptance-tests.md#dns-01)
 
 ### 5. Minecraft on game01
 
 - On 2026-11-30, Arthur deployed vanilla Minecraft Java 26.3 from commit `5f9de63`. The container stores the world and Minecraft's own whitelist in a named Docker volume. Admins update the whitelist through the local console pipe while the server is running. [Installation runbook](operations/installation-runbook.md#5-deploy-minecraft-on-game01)
 - The approved Java profile joined `mc.pixelpeak.test` over Tailscale and `10.20.27.123:25565` via NetBird. Tailscale was disconnected during the lab-side join, so the test exercised the lab address through the NetBird route. [VPN-02](testing/acceptance-tests.md#vpn-02) and [MC-01](testing/acceptance-tests.md#mc-01)
 - A tailnet identity outside `group:minecraft` could not connect to the game port. From a reachable client Minecraft rejected a Java profile outside the whitelist. The lab-side RCON port was unreachable. [VPN-03](testing/acceptance-tests.md#vpn-03) and [MC-02](testing/acceptance-tests.md#mc-02)
-- The test block was still present after restarting the Minecraft container and rejoining. The VPN path analysis, lab-side DNS lookup and world map remain open.
+- The test block was still present after restarting the Minecraft container and rejoining. The VPN path analysis and world map remain open.
+
+### Lab-side DNS verification
+
+- On 2026-11-30, Arthur connected to the lab through NetBird with Tailscale disconnected. Direct queries to `10.20.27.121` returned the edge01 lab address for all five web names and `10.20.27.123` for Minecraft. [DNS-01](testing/acceptance-tests.md#dns-01)
 
 ---
 

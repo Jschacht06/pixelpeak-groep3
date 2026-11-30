@@ -39,7 +39,7 @@ _Updated 2026-11-30. Arthur verified Minecraft over Tailscale and via NetBird to
 - [x] Arthur: verify SSH access to all three VMs (`MGT-01`)
 - [x] Arthur: use the laptop for edits and pushes, and the public GitHub repo for VM pulls
 - [ ] Test: SSH with a non-admin test user is refused (`BASE-04`)
-- [ ] Test: a random port (e.g. `nc -l 9999` on media01) is not reachable from the lab (`BASE-05`)
+- [x] Verify that UFW blocks lab traffic from game01 to a live TCP/9999 listener on media01 (`BASE-05`) — Arthur
 - [x] Time sync OK: `timedatectl` shows synchronized on all VMs (`BASE-03`) — Arthur
 - [x] Capture `sudo ss -tulpn` on all three VMs before Docker ([listener inventory](docs/operations/listeners/before-docker.md)) — Arthur
 
@@ -60,7 +60,7 @@ _Updated 2026-11-30. Arthur verified Minecraft over Tailscale and via NetBird to
 - [x] Test access as a playtester in `group:minecraft` and as a media-only user outside it — Arthur
 - [x] Deploy CoreDNS on edge01 with records for jellyfin, auth, admin, join, map and mc — Arthur
 - [x] Verify Tailscale split DNS for `pixelpeak.test` ([DNS-01](docs/testing/acceptance-tests.md#dns-01)) — Arthur
-- [ ] From a lab-side client, query `10.20.27.121` and verify the lab answers for the web names and Minecraft
+- [x] Verify lab DNS for the five web names and Minecraft by querying `10.20.27.121` via NetBird with Tailscale disconnected — Arthur
 - [x] Playtester reaches game01:25565 (`VPN-02`) and media-only user cannot (`VPN-03`) — Arthur
 - [ ] Run the playtester SSH and web authorization checks (`VPN-04`)
 - [ ] Path analysis: direct / relay / DERP with `tailscale ping` + visibility table (week 7)

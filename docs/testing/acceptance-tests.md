@@ -50,6 +50,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 - `BASE-03` PASS on 2026-11-30 (Arthur). `timedatectl status` showed `System clock synchronized: yes` and `NTP service: active` on edge01, media01 and game01.
 - `BASE-04` configuration checked on 2026-11-28 (Juha). `sudo sshd -T` showed root and password login disabled on all three VMs. The negative login attempts are pending.
+- `BASE-05` PASS on 2026-11-30 (Arthur). With `nc -l 10.20.27.122 9999` running on media01, game01 ran `timeout --verbose 3s bash -c 'true > /dev/tcp/10.20.27.122/9999'`. The connection timed out. At 17:19 CET, media01 logged three blocked SYNs on `ens18` from `10.20.27.123` to `10.20.27.122:9999`. Redacted kernel log excerpt with other fields omitted: `[UFW BLOCK] IN=ens18 SRC=10.20.27.123 DST=10.20.27.122 PROTO=TCP DPT=9999 SYN`. Arthur stopped the listener with Ctrl+C after the test.
 - `BASE-06` PASS on 2026-11-30 (Arthur). On edge01, media01 and game01, `sudo docker version --format '{{.Server.Version}}'` returned `29.10.1`, `docker compose version` returned `v5.8.1`, and `sudo docker run --rm hello-world` printed `Hello from Docker!`.
 - Arthur captured the listeners on 2026-11-30. The [pre-Docker inventory](../operations/listeners/before-docker.md) and [post-Docker inventory](../operations/listeners/after-docker.md) matched on all three VMs.
 
@@ -145,7 +146,8 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Action: run `Resolve-DnsName` for the three names with `-Type A -DnsOnly -NoHostsFile` and without a `-Server` override.
 - Expected: Jellyfin and map return the edge01 Tailscale address. Minecraft returns the game01 Tailscale address.
 - Actual / evidence: `jellyfin.pixelpeak.test` and `map.pixelpeak.test` both returned `100.95.92.24`. `mc.pixelpeak.test` returned `100.74.79.75`. All three were A records with a 60-second TTL.
-- Status: PASS for tailnet split DNS. The lab-side query is tracked in [TODO](../../TODO.md#4-tailscale).
+- Lab-side evidence: with NetBird connected and Tailscale disconnected, Arthur queried CoreDNS directly at `10.20.27.121`. Jellyfin, Authentik, admin, join and map all returned `10.20.27.121`. Minecraft returned `10.20.27.123`. All six were A records with a 60-second TTL.
+- Status: PASS for tailnet split DNS and direct queries to the lab DNS listener.
 - Issue: the initial attempt returned `DNS_ERROR_RCODE_NAME_ERROR`. Adding the missing restricted nameserver fixed it. [Process dossier](../process-dossier.md#4-coredns-and-split-dns)
 
 ### PRX-01

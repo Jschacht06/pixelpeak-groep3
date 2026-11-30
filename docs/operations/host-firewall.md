@@ -51,6 +51,6 @@ Append the host-specific block from the setup step only if it is missing from `/
 
 | Test | From | Command | Expected |
 |---|---|---|---|
-| BASE-05 | lab client / NetBird laptop | `nc -zv -w3 10.20.27.122 9999` (with `nc -l 9999` on media01) | timeout |
+| BASE-05 | game01 via its lab interface | `timeout --verbose 3s bash -c 'true > /dev/tcp/10.20.27.122/9999'` while `nc -l 10.20.27.122 9999` is running on media01 | connection times out and `[UFW BLOCK]` in `journalctl -k` on media01 |
 | PRX-02 | lab client | `curl -m5 http://10.20.27.122:8096` | timeout, `pp-docker-deny` in `journalctl -k` on media01 |
 | PRX-01 | edge01 | `curl -I http://10.20.27.122:8096` | HTTP response |
