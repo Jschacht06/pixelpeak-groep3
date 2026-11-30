@@ -35,7 +35,7 @@ _Last update: 2026-11-28 by Juha. Ufw done on all VMs, stopping for today. Next 
 - [x] SSH: root login off, password login off — Juha
 - [x] ufw on all three VMs + Docker block on media01/game01 ([host-firewall.md](docs/operations/host-firewall.md)) — Juha
 - [x] Repo shared in `/opt/pixelpeak-groep3` for group `ssh-admins` — Juha
-- [ ] Teammate: own Linux account + SSH key on every VM via `sudo ./scripts/add-it-admin.sh` (adds `sudo` + `ssh-admins`, and `docker` if installed)
+- [x] Teammate: own Linux account + SSH key on every VM via `sudo ./scripts/add-it-admin.sh` (adds `sudo` + `ssh-admins`, and `docker` if installed)
 - [ ] Teammate: own fine-grained Git token, `git config --global --add safe.directory /opt/pixelpeak-groep3`
 - [ ] Test: SSH with a non-admin test user is refused (`BASE-04`)
 - [ ] Test: a random port (e.g. `nc -l 9999` on media01) is not reachable from the lab (`BASE-05`)
