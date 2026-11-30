@@ -11,8 +11,8 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [SEC-02](#sec-02) | negative | Staff or playtester cannot reach a management interface | 2 | not run | |
 | [MGT-01](#mgt-01) | positive | an IT admin reaches the intended VM via SSH | 1 | PASS | 2026-11-30 |
 | [VPN-01](#vpn-01) | positive | media user reaches Jellyfin via Traefik over Tailscale and still has to pass Authentik | 2 | not run | |
-| [VPN-02](#vpn-02) | positive | playtester reaches the Tailscale node of game01 on TCP/25565 | 2 | not run | |
-| [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | not run | |
+| [VPN-02](#vpn-02) | positive | playtester reaches the Tailscale node of game01 on TCP/25565 | 2 | PASS | 2026-11-30 |
+| [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | PASS | 2026-11-30 |
 | [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | not run | |
 | [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
 | [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | not run | |
@@ -32,8 +32,8 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | not run | |
 | [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | not run | |
 | [FAIL-01](#fail-01) | outage | new Jellyfin login, admin app and map fail safe when IdP/outpost is down; join page stays up | 3 | not run | |
-| [MC-01](#mc-01) | positive | allowed and whitelisted playtester can join Minecraft | 2 | not run | |
-| [MC-02](#mc-02) | negative | non-allowed external user cannot reach Minecraft via Tailscale and RCON is unreachable | 2 | not run | |
+| [MC-01](#mc-01) | positive | allowed and whitelisted playtester can join Minecraft | 2 | PASS | 2026-11-30 |
+| [MC-02](#mc-02) | negative | non-allowed external user cannot reach Minecraft via Tailscale and RCON is unreachable | 2 | PASS | 2026-11-30 |
 
 ## Pre-checks (part 1, not in the mandatory list but proof a layer is ready)
 
@@ -111,25 +111,21 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### VPN-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-11-30, Arthur.
+- Preconditions / identity: playtester in `group:minecraft`, connected to the PixelPeak tailnet and using an approved Minecraft Java profile.
+- Action: join `mc.pixelpeak.test` using Minecraft Java 26.3.
+- Expected: the client reaches `game01` at `100.74.79.75:25565`.
+- Actual / evidence: the playtester joined the world over Tailscale. [MC-01](#mc-01)
+- Status: PASS.
 
 ### VPN-03
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-11-30, Arthur.
+- Preconditions / identity: media-only tailnet identity outside `group:minecraft`. The Minecraft server is reachable by an approved playtester.
+- Action: run `Test-NetConnection 100.74.79.75 -Port 25565`.
+- Expected: the tailnet policy denies the TCP connection.
+- Actual / evidence: `TcpTestSucceeded` was `False`.
+- Status: PASS.
 
 ### VPN-04
 
@@ -341,22 +337,18 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### MC-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-11-30, Arthur.
+- Preconditions / identity: Minecraft Java 26.3 and a whitelisted Java profile. The tailnet test used a member of `group:minecraft`. The lab-side test used NetBird with Tailscale disconnected.
+- Action: join `mc.pixelpeak.test` over Tailscale and `10.20.27.123:25565` via NetBird's lab route.
+- Expected: the approved profile joins the world on both paths.
+- Actual / evidence: both joins succeeded. After placing a block, disconnecting and restarting the Minecraft container, the player rejoined and confirmed the block was still present.
+- Status: PASS.
 
 ### MC-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-11-30, Arthur.
+- Preconditions / identity: tailnet user outside `group:minecraft`, a lab-side client with access to `game01`, and an unlisted Java profile used from a client that can reach the game port.
+- Action: test TCP/25565 over Tailscale as the non-member, test TCP/25575 on `10.20.27.123` from the lab side, and attempt a join using the unlisted Java profile.
+- Expected: both TCP probes fail and Minecraft rejects the unlisted profile.
+- Actual / evidence: the non-member failed the game-port probe in [VPN-03](#vpn-03), the lab-side RCON port test failed with `TcpTestSucceeded=False`, and Minecraft rejected the unlisted profile.
+- Status: PASS.

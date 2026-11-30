@@ -85,6 +85,13 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - From the Windows laptop, direct queries to `100.95.92.24` worked for Jellyfin and Minecraft. The first queries using the normal Windows resolver returned `DNS_ERROR_RCODE_NAME_ERROR` because the restricted nameserver had yet to be added in the Tailscale admin console.
 - Arthur added `100.95.92.24` as the restricted nameserver for `pixelpeak.test`. Windows then resolved Jellyfin, the map and Minecraft without a client setting change. The lab-side query remains open. [DNS-01](testing/acceptance-tests.md#dns-01)
 
+### 5. Minecraft on game01
+
+- On 2026-11-30, Arthur deployed vanilla Minecraft Java 26.3 from commit `5f9de63`. The container stores the world and Minecraft's own whitelist in a named Docker volume. Admins update the whitelist through the local console pipe while the server is running. [Installation runbook](operations/installation-runbook.md#5-deploy-minecraft-on-game01)
+- The approved Java profile joined `mc.pixelpeak.test` over Tailscale and `10.20.27.123:25565` via NetBird. Tailscale was disconnected during the lab-side join, so the test exercised the lab address through the NetBird route. [VPN-02](testing/acceptance-tests.md#vpn-02) and [MC-01](testing/acceptance-tests.md#mc-01)
+- A tailnet identity outside `group:minecraft` could not connect to the game port. From a reachable client Minecraft rejected a Java profile outside the whitelist. The lab-side RCON port was unreachable. [VPN-03](testing/acceptance-tests.md#vpn-03) and [MC-02](testing/acceptance-tests.md#mc-02)
+- The test block was still present after restarting the Minecraft container and rejoining. The VPN path analysis, lab-side DNS lookup and world map remain open.
+
 ---
 
 ## Sources used

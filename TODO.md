@@ -11,14 +11,14 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 1. VMs and network | 🟡 VMs up, Proxmox checks pending |
 | 2. Host security (SSH, firewall) | 🟡 configured, negative tests pending |
 | 3. Docker | 🟡 installed and smoke-tested on all three VMs |
-| 4. Tailscale policy + Split DNS | 🟡 Split DNS verified, VPN policy tests pending |
-| 5. Minecraft + world map | ⬜ not started |
+| 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
+| 5. Minecraft + world map | 🟡 Minecraft deployed and tested, world map pending |
 | 6. Traefik, join page, Jellyfin | ⬜ not started |
 | 7. Authentik, enrollment, OIDC | ⬜ not started |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-11-30. Arthur verified CoreDNS on edge01 and Tailscale split DNS for Jellyfin, the map and Minecraft._
+_Updated 2026-11-30. Arthur verified Minecraft over Tailscale and via NetBird to the lab address, and confirmed the world survives a restart._
 
 ---
 
@@ -55,19 +55,20 @@ _Updated 2026-11-30. Arthur verified CoreDNS on edge01 and Tailscale split DNS f
 ## 4. Tailscale
 - [x] Tailscale on all three VMs with tags `tag:edge`, `tag:media`, `tag:game` — Juha
 - [x] Policy: IT admins SSH, everyone → edge01 80/443/53, `group:minecraft` → game01 25565 ([tailscale-policy.md](docs/access/tailscale-policy.md)) — Juha
-- [ ] Teammate joins the tailnet with their **own** account, added to `group:it-admins`
+- [x] Teammate joins the tailnet with their **own** account, added to `group:it-admins`
 - [ ] Decide who is tailnet admin and who is backup admin, note it in [tailscale-policy.md](docs/access/tailscale-policy.md)
-- [ ] Test identities: at least one playtester (in `group:minecraft`) and one media-only user (not in it)
+- [x] Test access as a playtester in `group:minecraft` and as a media-only user outside it — Arthur
 - [x] Deploy CoreDNS on edge01 with records for jellyfin, auth, admin, join, map and mc — Arthur
 - [x] Verify Tailscale split DNS for `pixelpeak.test` ([DNS-01](docs/testing/acceptance-tests.md#dns-01)) — Arthur
 - [ ] From a lab-side client, query `10.20.27.121` and verify the lab answers for the web names and Minecraft
-- [ ] Policy tests: playtester reaches game01:25565 (`VPN-02`), media user does not (`VPN-03`), playtester cannot SSH (`VPN-04`)
+- [x] Playtester reaches game01:25565 (`VPN-02`) and media-only user cannot (`VPN-03`) — Arthur
+- [ ] Run the playtester SSH and web authorization checks (`VPN-04`)
 - [ ] Path analysis: direct / relay / DERP with `tailscale ping` + visibility table (week 7)
 
 ## 5. Minecraft + world map (game01)
-- [ ] Minecraft compose: fixed version, EULA, max 5 players, 2 GB heap / 2.5 GB limit, online-mode on, whitelist on, RCON off
-- [ ] Persistent volume, world survives a restart
-- [ ] Local join via 10.20.27.123 and via Tailscale (`MC-01`); non-member blocked, RCON 25575 closed (`MC-02`)
+- [x] Deploy Minecraft Java 26.3 via Compose with local EULA acceptance, max 5 players, 2 GB heap / 2.5 GB limit, online mode and whitelist enabled, and RCON disabled — Arthur
+- [x] Confirm the world survives a container restart with the named volume — Arthur
+- [x] Verify both joins (`MC-01`), denial for an unlisted Java profile, denial for a tailnet non-member, and closed RCON port (`MC-02`) — Arthur
 - [ ] World map: generate once, serve with a small web container on `10.20.27.123:8082` (max 256 MB RAM)
 - [ ] Map port only reachable from edge01 (`MAP-03`)
 
