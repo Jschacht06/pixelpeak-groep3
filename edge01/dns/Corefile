@@ -1,0 +1,21 @@
+# Lab clients use the lab IPs of edge01 and game01.
+pixelpeak.test:53 {
+    bind 10.20.27.121
+    hosts /dev/null {
+        10.20.27.121 jellyfin.pixelpeak.test auth.pixelpeak.test admin.pixelpeak.test join.pixelpeak.test map.pixelpeak.test
+        10.20.27.123 mc.pixelpeak.test
+        ttl 60
+        no_reverse
+    }
+}
+
+# Tailnet clients use the Tailscale IPs of the same hosts.
+pixelpeak.test:53 {
+    bind 100.95.92.24
+    hosts /dev/null {
+        100.95.92.24 jellyfin.pixelpeak.test auth.pixelpeak.test admin.pixelpeak.test join.pixelpeak.test map.pixelpeak.test
+        100.74.79.75 mc.pixelpeak.test
+        ttl 60
+        no_reverse
+    }
+}

@@ -1,0 +1,8 @@
+services:
+  coredns:
+    image: coredns/coredns:1.14.7
+    command: ["-conf", "/Corefile"]
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./dns/Corefile:/Corefile:ro
