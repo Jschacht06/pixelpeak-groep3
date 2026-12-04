@@ -15,11 +15,11 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | PASS | 2026-11-30 |
 | [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | not run | |
 | [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
-| [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | not run | |
+| [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | BLOCKED | 2026-12-04 |
 | [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | not run | |
-| [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | not run | |
-| [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | not run | |
-| [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | not run | |
+| [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | BLOCKED | 2026-12-04 |
+| [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | PASS | 2026-12-04 |
+| [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | PASS | 2026-12-04 |
 | [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | not run | |
 | [JEL-02](#jel-02) | negative | playtester without media group gets no Jellyfin access | 3 | not run | |
 | [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | not run | |
@@ -30,7 +30,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | not run | |
 | [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | not run | |
 | [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | not run | |
-| [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | BLOCKED | 2026-11-30 |
+| [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | BLOCKED | 2026-12-04 |
 | [FAIL-01](#fail-01) | outage | new Jellyfin login, admin app and map fail safe when IdP/outpost is down; join page stays up | 3 | not run | |
 | [MC-01](#mc-01) | positive | allowed and whitelisted playtester can join Minecraft | 2 | PASS | 2026-11-30 |
 | [MC-02](#mc-02) | negative | non-allowed external user cannot reach Minecraft via Tailscale and RCON is unreachable | 2 | PASS | 2026-11-30 |
@@ -152,14 +152,12 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### PRX-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-04, Arthur.
+- Preconditions / identity: Traefik and the join page are running. The join page requires no application login.
+- Action: request the join page through Traefik using the lab address and the normal hostname with Tailscale enabled. See [WEB-01](#web-01).
+- Expected: all five web hosts route through Traefik to the intended service.
+- Actual: `join.pixelpeak.test` returned HTTP `200` on both access paths.
+- Status: BLOCKED. The Jellyfin, Authentik, admin and protected map routes still need deployment and verification.
 
 ### PRX-02
 
@@ -174,36 +172,30 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### PRX-03
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-04, Arthur.
+- Preconditions / identity: Windows laptop using the NetBird lab route with Tailscale disconnected. The join and map backends are running.
+- Action: make direct HTTP requests to `10.20.27.122:8081` and `10.20.27.123:8082` with a four-second connection timeout. See [WEB-02](#web-02) and [MAP-03](#map-03).
+- Expected: the client cannot reach PostgreSQL, the join or map backend ports, or the Traefik dashboard.
+- Actual: both backend requests timed out. [Join page and proxy test log](../process-dossier.md#7-traefik-and-join-page)
+- Status: BLOCKED for the full test. The dashboard probe and PostgreSQL reachability check remain pending.
 
 ### WEB-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-04, Arthur.
+- Preconditions / identity: Windows laptop without an application session. The first request used NetBird with Tailscale disconnected. The second used the normal hostname with Tailscale enabled.
+- Action: run `curl.exe --noproxy "*" --resolve join.pixelpeak.test:80:10.20.27.121 -fsSI http://join.pixelpeak.test/` on the lab path and `curl.exe --noproxy "*" -fsSI http://join.pixelpeak.test/` with Tailscale enabled.
+- Expected: both requests return HTTP `200` without a login redirect.
+- Actual / evidence: both requests returned HTTP `200` with `Content-Type: text/html`, `Content-Length: 1790`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`. [Join page and proxy test log](../process-dossier.md#7-traefik-and-join-page)
+- Status: PASS.
 
 ### WEB-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-04, Arthur.
+- Preconditions / identity: the join service binds the media01 lab address. Traefik on edge01 has a [single upstream](../../edge01/traefik/dynamic/join.yml) at `10.20.27.122:8081`. The laptop used NetBird with Tailscale disconnected for the direct check.
+- Action: request the page through Traefik as in [WEB-01](#web-01), then run `curl.exe --noproxy "*" --connect-timeout 4 -I http://10.20.27.122:8081/` from the laptop.
+- Expected: edge01 can proxy the join page from media01. A direct client connection to media01 times out.
+- Actual / evidence: Traefik returned HTTP `200` through its configured media01 upstream. The direct request timed out after 4009 ms (`curl` exit code 28). [Join page and proxy test log](../process-dossier.md#7-traefik-and-join-page)
+- Status: PASS.
 
 ### JEL-01
 
@@ -317,12 +309,12 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### MAP-03
 
-- Date / tester: 2026-11-30, Arthur.
-- Preconditions / identity: the static map is served on the game01 lab address. Backend checks originate from edge01 (allowed source) and media01 (outside the allowlist).
-- Action: run `curl -fsSI http://10.20.27.123:8082/map.png` from edge01 and `curl --connect-timeout 3 -I http://10.20.27.123:8082/map.png` from media01.
-- Expected: edge01 reaches the PNG and media01 times out.
-- Actual / evidence: the request from edge01 succeeded and the request from media01 timed out, as reported by Arthur. [World map deployment log](../process-dossier.md#6-static-world-map)
-- Status: BLOCKED for the full test. The two backend checks passed. Direct end-user and spoofed identity-header checks remain pending for the final route through Traefik and Authentik.
+- Date / tester: 2026-11-30 and 2026-12-04, Arthur.
+- Preconditions / identity: the static map is served on the game01 lab address. The direct checks use edge01 as the allowed source and media01 plus a NetBird-routed laptop as sources outside the allowlist. Tailscale was disconnected for the laptop check.
+- Action: run `curl -fsSI http://10.20.27.123:8082/map.png` from edge01, `curl --connect-timeout 3 -I http://10.20.27.123:8082/map.png` from media01 and `curl.exe --noproxy "*" --connect-timeout 4 -I http://10.20.27.123:8082/map.png` from the laptop.
+- Expected: edge01 reaches the PNG. The two other sources time out. A spoofed identity header cannot grant access through the protected route.
+- Actual / evidence: the request from edge01 succeeded and the request from media01 timed out. The laptop request timed out after 4010 ms (`curl` exit code 28). [World map deployment log](../process-dossier.md#6-static-world-map) and [NetBird test log](../process-dossier.md#7-traefik-and-join-page)
+- Status: BLOCKED for the full test. The direct backend checks passed. The spoofed identity-header check requires the protected route through Traefik and Authentik.
 
 ### FAIL-01
 

@@ -13,12 +13,12 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 3. Docker | 🟡 installed and smoke-tested on all three VMs |
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
-| 6. Traefik, join page, Jellyfin | ⬜ not started |
+| 6. Traefik, join page, Jellyfin | 🟡 Traefik and join page tested, Jellyfin pending |
 | 7. Authentik, enrollment, OIDC | ⬜ not started |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-11-30. Arthur generated the static world map on game01 and verified the backend from edge01 and media01._
+_Updated 2026-12-04. Arthur verified the join page on both access paths and direct backend isolation for the join page and static map from the NetBird lab route._
 
 ---
 
@@ -71,13 +71,15 @@ _Updated 2026-11-30. Arthur generated the static world map on game01 and verifie
 - [x] Verify both joins (`MC-01`), denial for an unlisted Java profile, denial for a tailnet non-member, and closed RCON port (`MC-02`) — Arthur
 - [x] Generate a static world map and serve it at `10.20.27.123:8082` with a 256 MB web container limit — Arthur
 - [x] Fetch the PNG from edge01 and confirm the direct request from media01 times out ([MAP-03](docs/testing/acceptance-tests.md#map-03)) — Arthur
-- [ ] Complete `MAP-03` with direct end-user and spoofed identity-header checks once the protected route is available
+- [x] Confirm a direct request to the map backend from the NetBird lab client times out (`MAP-03`, `PRX-03`) - Arthur
+- [ ] Complete `MAP-03` with the spoofed identity-header check once the protected route is available
 
 ## 6. Traefik + web services
-- [ ] Traefik on edge01 (compose + static/dynamic config, like course Ch8), dashboard not open (`PRX-03`)
-- [ ] Join page on media01 (`media01/join-page/index.html`) via `join.pixelpeak.test`, no login (`WEB-01`, `WEB-02`)
+- [x] Deploy Traefik on edge01 and verify the lab and Tailscale join page routes - Arthur
+- [x] Serve the join page on media01 (`media01/join-page/index.html`) without login at `join.pixelpeak.test`. Confirm the NetBird client cannot connect directly to the backend port (`WEB-01`, `WEB-02`) - Arthur
+- [ ] Verify the Traefik dashboard and PostgreSQL are unreachable from the client network to complete `PRX-03`
 - [ ] Jellyfin on media01, port bound to `10.20.27.122:8096`, media read-only, 1 test video (≤ 1 GB) (`PRX-02`)
-- [ ] Traefik routes for jellyfin / auth / admin / join / map (`PRX-01`)
+- [ ] Add and verify the remaining Traefik routes for jellyfin / auth / admin / map (`PRX-01`)
 - [ ] Jellyfin: Traefik as known proxy, WebSockets work, direct play works
 
 ## 7. Authentik (media01)
