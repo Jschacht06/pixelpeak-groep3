@@ -108,6 +108,7 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - On 2026-12-04, Arthur deployed Traefik on edge01 and the invitation page on media01 from commit `3cc44ec`. Traefik routes `join.pixelpeak.test` to `10.20.27.122:8081` on both entrypoints. [Installation runbook](operations/installation-runbook.md#7-deploy-traefik-and-the-public-join-page)
 - From the Windows laptop, the request over NetBird with Tailscale disconnected reached the edge01 lab address and returned HTTP `200` at 19:23:15 CET. With Tailscale enabled, the request using the normal hostname returned HTTP `200` at 19:23:58 CET. Both responses reported `Content-Type: text/html`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. [WEB-01](testing/acceptance-tests.md#web-01)
 - From the same laptop with Tailscale disconnected, direct requests to the join backend (`10.20.27.122:8081`) and the map backend (`10.20.27.123:8082`) timed out after 4009 ms and 4010 ms respectively. [WEB-02](testing/acceptance-tests.md#web-02) and [PRX-03](testing/acceptance-tests.md#prx-03)
+- Arthur then ran `Test-NetConnection 10.20.27.121 -Port 8080` from Windows over the NetBird lab route and reported `TcpTestSucceeded: False`. [PRX-03](testing/acceptance-tests.md#prx-03)
 
 ---
 

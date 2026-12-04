@@ -13,3 +13,19 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 1536m
+    ports:
+      - "10.20.27.122:8096:8096/tcp"
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+      - ./media:/media:ro
+
+volumes:
+  jellyfin-config:
+  jellyfin-cache:

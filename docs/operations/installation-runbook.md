@@ -171,3 +171,46 @@ Repeat the proxy request over Tailscale with the normal split DNS lookup. Expect
 ```powershell
 curl.exe --noproxy "*" -fsSI http://join.pixelpeak.test/
 ```
+
+## 8. Deploy the Jellyfin backend
+
+The [media01 Compose file](../../media01/compose.yml) uses Jellyfin 12.4, limited to one vCPU and 1.5 GiB RAM. It uses the image's built-in health check, named volumes for configuration and cache, and a read-only `/media` mount. Port `8096` binds to the media01 lab IP. The existing [Docker firewall rules](host-firewall.md) allow connections from edge01 on the lab network. [Jellyfin container documentation](https://jellyfin.org/docs/general/installation/container/)
+
+SSH to `media01` over Tailscale. Check that the edge01 source exception and `ens18` drop are in the live firewall before starting the service.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only && cd media01 && sudo iptables -S DOCKER-USER
+```
+
+Once the firewall rules are in place, start Jellyfin.
+
+```bash
+mkdir -p media && sudo docker compose up -d --wait jellyfin && sudo docker compose ps jellyfin
+```
+
+Generate a 10-second test pattern with an audio tone using the FFmpeg shipped with Jellyfin. You can also use your own short browser-compatible MP4. Store one or two lawful clips up to 1 GB total in `media01/media/`, which Git ignores. The library path inside Jellyfin is `/media`.
+
+```bash
+sudo docker compose exec -T jellyfin /usr/lib/jellyfin-ffmpeg/ffmpeg -v error -y \
+  -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 \
+  -t 10 -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart /tmp/pixelpeak-test.mp4 && \
+sudo docker compose cp jellyfin:/tmp/pixelpeak-test.mp4 ./media/PixelPeak-Test.mp4
+```
+
+From `edge01`, expect HTTP `200`. [Jellyfin health endpoint](https://jellyfin.org/docs/general/networking/monitoring/)
+
+```bash
+curl --connect-timeout 4 -fsi http://10.20.27.122:8096/health
+```
+
+From the Windows laptop using NetBird with Tailscale disconnected, expect a timeout. Then connect to Tailscale and probe the media01 Tailscale IP. That connection should also fail. Record both client results and the edge01 result for [PRX-02](../testing/acceptance-tests.md#prx-02).
+
+```powershell
+# NetBird lab route, Tailscale disconnected
+curl.exe --noproxy "*" --connect-timeout 4 -fsS http://10.20.27.122:8096/health
+
+# Tailscale connected
+curl.exe --noproxy "*" --connect-timeout 4 -fsS http://100.117.86.0:8096/health
+```
+
+Complete the setup wizard and configure `/media` and the teacher-approved SSO plugin during the Authentik integration, before making `jellyfin.pixelpeak.test` available to users through Traefik. At that stage, configure `10.20.27.121` under Jellyfin's **Known Proxies** and test browser playback for **Direct Play**. [Jellyfin reverse proxy documentation](https://jellyfin.org/docs/general/post-install/networking/reverse-proxy/)

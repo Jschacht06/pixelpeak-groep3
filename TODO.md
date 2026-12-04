@@ -18,7 +18,7 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-04. Arthur verified the join page on both access paths and direct backend isolation for the join page and static map from the NetBird lab route._
+_Updated 2026-12-04. Arthur verified the join page on both access paths and confirmed that the NetBird lab client could not reach the join backend, map backend or Traefik dashboard port. Jellyfin Compose is ready to deploy._
 
 ---
 
@@ -77,8 +77,9 @@ _Updated 2026-12-04. Arthur verified the join page on both access paths and dire
 ## 6. Traefik + web services
 - [x] Deploy Traefik on edge01 and verify the lab and Tailscale join page routes - Arthur
 - [x] Serve the join page on media01 (`media01/join-page/index.html`) without login at `join.pixelpeak.test`. Confirm the NetBird client cannot connect directly to the backend port (`WEB-01`, `WEB-02`) - Arthur
-- [ ] Verify the Traefik dashboard and PostgreSQL are unreachable from the client network to complete `PRX-03`
-- [ ] Jellyfin on media01, port bound to `10.20.27.122:8096`, media read-only, 1 test video (≤ 1 GB) (`PRX-02`)
+- [x] Verify that the NetBird lab client cannot reach the Traefik dashboard port (`PRX-03`) - Arthur
+- [ ] Verify that PostgreSQL is unreachable from the client network to complete `PRX-03`
+- [ ] Start Jellyfin on media01 from the [runbook](docs/operations/installation-runbook.md#8-deploy-the-jellyfin-backend), generate one test video and verify backend isolation (`PRX-02`)
 - [ ] Add and verify the remaining Traefik routes for jellyfin / auth / admin / map (`PRX-01`)
 - [ ] Jellyfin: Traefik as known proxy, WebSockets work, direct play works
 

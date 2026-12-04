@@ -174,10 +174,10 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 - Date / tester: 2026-12-04, Arthur.
 - Preconditions / identity: Windows laptop using the NetBird lab route with Tailscale disconnected. The join and map backends are running.
-- Action: make direct HTTP requests to `10.20.27.122:8081` and `10.20.27.123:8082` with a four-second connection timeout. See [WEB-02](#web-02) and [MAP-03](#map-03).
+- Action: make direct HTTP requests to `10.20.27.122:8081` and `10.20.27.123:8082` with a four-second connection timeout. Probe the dashboard port with `Test-NetConnection 10.20.27.121 -Port 8080`. See [WEB-02](#web-02) and [MAP-03](#map-03).
 - Expected: the client cannot reach PostgreSQL, the join or map backend ports, or the Traefik dashboard.
-- Actual: both backend requests timed out. [Join page and proxy test log](../process-dossier.md#7-traefik-and-join-page)
-- Status: BLOCKED for the full test. The dashboard probe and PostgreSQL reachability check remain pending.
+- Actual: both backend requests timed out. The dashboard probe returned `TcpTestSucceeded: False`. [Join page and proxy test log](../process-dossier.md#7-traefik-and-join-page)
+- Status: BLOCKED for the full test. The PostgreSQL reachability check remains pending.
 
 ### WEB-01
 
