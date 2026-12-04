@@ -6,3 +6,18 @@ services:
     restart: unless-stopped
     volumes:
       - ./dns/Corefile:/Corefile:ro
+
+  traefik:
+    image: traefik:v3.7.20
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "10.20.27.121:80:8000/tcp"
+      - "100.95.92.24:80:8001/tcp"
+    volumes:
+      - ./traefik:/etc/traefik:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck"]
+      interval: 15s
+      timeout: 3s
+      retries: 3

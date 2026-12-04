@@ -1,0 +1,30 @@
+entryPoints:
+  lab:
+    address: ":8000"
+  tailnet:
+    address: ":8001"
+  health:
+    address: "127.0.0.1:8080"
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+ping:
+  entryPoint: health
+
+accessLog:
+  format: json
+  fields:
+    defaultMode: drop
+    names:
+      StartUTC: keep
+      RequestHost: keep
+      RequestMethod: keep
+      entryPointName: keep
+      RouterName: keep
+      OriginStatus: keep
+      DownstreamStatus: keep
+    headers:
+      defaultMode: drop

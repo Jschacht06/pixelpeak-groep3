@@ -135,3 +135,39 @@ sudo docker compose ps
 From `edge01`, run `curl -fsSI http://10.20.27.123:8082/map.png`. Expect HTTP `200` and `Content-Type: image/png`. From `media01`, run `curl --connect-timeout 3 -I http://10.20.27.123:8082/map.png`. Expect a timeout. The map is served only on the lab address of `game01`, with edge01 allowed by both the firewall and Nginx. Record the backend reachability evidence for [MAP-03](../testing/acceptance-tests.md#map-03).
 
 Add the `map.pixelpeak.test` Traefik route once Authentik forward auth is ready for `pp-map-viewers`. Use that route to test group access, header spoofing and fail-closed behavior. [MAP-01](../testing/acceptance-tests.md#map-01) and [MAP-02](../testing/acceptance-tests.md#map-02)
+
+## 7. Deploy Traefik and the public join page
+
+This adapts the Chapter 8 Compose and file-provider pattern to the two PixelPeak VMs. The [static Traefik config](../../edge01/traefik/traefik.yml) sets the entrypoints and JSON access logs. The [join router](../../edge01/traefik/dynamic/join.yml) serves the same host name on the lab and Tailscale entrypoints over HTTP. Access logs keep the host, router, entrypoint and status fields. The dashboard API is disabled. [Traefik file provider](https://doc.traefik.io/traefik/v3.7/reference/routing-configuration/dynamic-configuration-methods/)
+
+SSH to `media01` over Tailscale. Before publishing the join backend confirm that `DOCKER-USER` still contains the edge01 source exception and the `ens18` drop rule.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only && cd media01
+sudo iptables -S DOCKER-USER
+sudo docker compose up -d --wait join-page
+```
+
+SSH to `edge01` and start Traefik.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only && cd edge01
+sudo docker compose up -d --wait traefik
+curl -fsSI http://10.20.27.122:8081/
+```
+
+The join page is publicly reachable from the group lab subnet `10.20.0.0/16` and devices allowed to connect to edge01 over Tailscale. Use the NetBird-routed laptop as a lab-side test client with Tailscale disconnected. The curl override preserves the web host name while targeting the lab IP.
+
+```powershell
+curl.exe --noproxy "*" --resolve join.pixelpeak.test:80:10.20.27.121 -fsSI http://join.pixelpeak.test/
+curl.exe --noproxy "*" --connect-timeout 4 -I http://10.20.27.122:8081/
+Test-NetConnection 10.20.27.121 -Port 8080
+```
+
+Expect HTTP `200` with no login for the first request, a timeout for the direct backend request, and `TcpTestSucceeded: False` for the dashboard port. Use the browser to check the invitation instructions and conduct rules.
+
+Repeat the proxy request over Tailscale with the normal split DNS lookup. Expect HTTP `200` without a login. From edge01, check `sudo docker compose logs --tail 20 traefik` for the `join@file` router on both entrypoints and the backend status. Record [WEB-01](../testing/acceptance-tests.md#web-01) and [WEB-02](../testing/acceptance-tests.md#web-02), and the dashboard portion of [PRX-03](../testing/acceptance-tests.md#prx-03).
+
+```powershell
+curl.exe --noproxy "*" -fsSI http://join.pixelpeak.test/
+```

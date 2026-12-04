@@ -1,0 +1,22 @@
+http:
+  routers:
+    join:
+      rule: Host(`join.pixelpeak.test`)
+      entryPoints:
+        - lab
+        - tailnet
+      middlewares:
+        - browser-headers
+      service: join-page
+
+  middlewares:
+    browser-headers:
+      headers:
+        contentTypeNosniff: true
+        referrerPolicy: no-referrer
+
+  services:
+    join-page:
+      loadBalancer:
+        servers:
+          - url: http://10.20.27.122:8081
