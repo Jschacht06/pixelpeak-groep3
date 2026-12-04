@@ -214,3 +214,68 @@ curl.exe --noproxy "*" --connect-timeout 4 -fsS http://100.117.86.0:8096/health
 ```
 
 Complete the setup wizard and configure `/media` and the teacher-approved SSO plugin during the Authentik integration, before making `jellyfin.pixelpeak.test` available to users through Traefik. At that stage, configure `10.20.27.121` under Jellyfin's **Known Proxies** and test browser playback for **Direct Play**. [Jellyfin reverse proxy documentation](https://jellyfin.org/docs/general/post-install/networking/reverse-proxy/)
+
+## 9. Deploy Authentik
+
+The [Authentik Compose project](../../media01/authentik/compose.yml) adapts the Chapter 9 server, worker and PostgreSQL setup. Authentik uses the embedded outpost for the later forward-auth routes. PostgreSQL is attached to an internal network shared by the server and worker, with no published port. The Authentik backend binds to `10.20.27.122:9000` and uses the same edge01 exception in `DOCKER-USER` as Jellyfin. [Authentik architecture](https://docs.goauthentik.io/core/architecture/) and [embedded outpost](https://docs.goauthentik.io/add-secure-apps/outposts/embedded/)
+
+Complete the first-run wizard through SSH before pulling the Authentik route on edge01. Start on `media01` and verify the edge01 exception appears before the `ens18` drop in the live firewall.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only && cd media01/authentik && sudo iptables -S DOCKER-USER
+```
+
+Create the Git-ignored `.env` on the first install. Reuse it on subsequent starts so the Authentik secret and PostgreSQL password stay stable.
+
+```bash
+if [ ! -e .env ]; then
+  (
+    umask 077
+    set -o noclobber
+    pg_pass=$(openssl rand -hex 24) && secret_key=$(openssl rand -hex 48) &&
+      printf 'PG_PASS=%s\nAUTHENTIK_SECRET_KEY=%s\n' "$pg_pass" "$secret_key" > .env
+  )
+fi
+sudo docker compose up -d --wait --wait-timeout 600 && sudo docker compose ps
+```
+
+On the Windows laptop with Tailscale connected, open a local SSH tunnel through edge01. Add the same key option you normally use for SSH if needed.
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:19000:10.20.27.122:9000 arthur@100.95.92.24
+```
+
+Visit `http://127.0.0.1:19000/if/flow/initial-setup/` including the trailing slash. Set a unique lab password for `akadmin` and use `http://auth.pixelpeak.test` if asked for the base URL. Close the tunnel with Ctrl+C after completing the wizard. [Authentik first steps](https://docs.goauthentik.io/install-config/first-steps/) and [Base URL setting](https://docs.goauthentik.io/sys-mgmt/settings/)
+
+On `edge01`, pull the Traefik file after setup is complete. Its file provider watches the dynamic directory. Confirm an HTTP `200` from both the backend and the lab entrypoint.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only
+curl --connect-timeout 4 -fsi http://10.20.27.122:9000/-/health/ready/
+curl --connect-timeout 4 -fsi --resolve auth.pixelpeak.test:80:10.20.27.121 http://auth.pixelpeak.test/-/health/ready/
+```
+
+On the Windows laptop, browse to `http://auth.pixelpeak.test/if/admin/` with Tailscale enabled and sign in. With NetBird connected and Tailscale disconnected, confirm the lab route reaches Traefik while direct backend ports stay closed. Expect HTTP `200` and `TcpTestSucceeded: False` for both port probes. Record the PostgreSQL result for [PRX-03](../testing/acceptance-tests.md#prx-03).
+
+```powershell
+curl.exe --noproxy "*" --resolve auth.pixelpeak.test:80:10.20.27.121 -fsi http://auth.pixelpeak.test/-/health/ready/
+Test-NetConnection 10.20.27.122 -Port 9000
+Test-NetConnection 10.20.27.122 -Port 5432
+```
+
+## 10. Create the Authentik groups and enrollment flow
+
+Under **Directory > Groups**, create the five groups below with default permissions. Use `akadmin` to set up the lab. Under **Directory > Users**, create the four role test accounts and assign exactly the group shown. Use **Reset password** to set a unique lab-only password for each account. The pending user comes from the invitation test. [Manage groups](https://docs.goauthentik.io/users-sources/groups/manage_groups/) and [Manage users](https://docs.goauthentik.io/users-sources/user/user_basic_operations/)
+
+| Test user | Group | Creation |
+|---|---|---|
+| `pp-test-pending` | `pp-pending-players` | Invitation flow |
+| `pp-test-playtester` | `pp-playtesters` | Create in the directory |
+| `pp-test-map` | `pp-map-viewers` | Create in the directory |
+| `pp-test-media` | `pp-media-users` | Create in the directory |
+| `pp-test-it` | `pp-it-admins` | Create in the directory |
+
+1. In **Directory > Invitations > New Invitation**, create an enrollment flow. Use `pixelpeak-enrollment` for the flow slug, select **External** and leave **Continue flow without invitation** disabled. If the flow creation option is unavailable, use Authentik's [manual setup instructions](https://docs.goauthentik.io/users-sources/user/invitations/#manual-setup-without-blueprints).
+2. Under **Flows and Stages > Flows**, open the new flow. Verify it requires an unauthenticated user. Find its **User Write** stage in **Stage Bindings**, then edit that stage and set **Create users group** to `pp-pending-players`.
+3. Return to **Directory > Invitations** and create an invitation for `pixelpeak-enrollment`. Use a short expiry (for example one hour) and enable **Single use**. Paste the copied URL into a private browser window to enroll `pp-test-pending`. In the admin window, verify its only PixelPeak group is `pp-pending-players`. Keep invitation URLs out of Git, logs and screenshots.
+4. In a fresh private session, try the enrollment URL without a token and then reuse the consumed link. Create a separate expired invitation and check that it is also refused. Record the results for [IAM-03](../testing/acceptance-tests.md#iam-03) and [IAM-04](../testing/acceptance-tests.md#iam-04). Verify service denials for [IAM-05](../testing/acceptance-tests.md#iam-05) after the protected routes are configured. [Authentik invitations](https://docs.goauthentik.io/users-sources/user/invitations/)

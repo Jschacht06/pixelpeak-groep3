@@ -1,0 +1,16 @@
+http:
+  routers:
+    authentik:
+      rule: Host(`auth.pixelpeak.test`)
+      entryPoints:
+        - lab
+        - tailnet
+      middlewares:
+        - browser-headers
+      service: authentik
+
+  services:
+    authentik:
+      loadBalancer:
+        servers:
+          - url: http://10.20.27.122:9000

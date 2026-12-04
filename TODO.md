@@ -14,7 +14,7 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
 | 6. Traefik, join page, Jellyfin | 🟡 Join page and Jellyfin backend tested, Jellyfin browser setup pending |
-| 7. Authentik, enrollment, OIDC | ⬜ not started |
+| 7. Authentik, enrollment, OIDC | 🟡 Compose and Traefik route ready, deployment pending |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
@@ -84,7 +84,7 @@ _Updated 2026-12-04. Arthur verified that edge01 reaches the Jellyfin backend an
 - [ ] Configure the Jellyfin test library, set Traefik as a known proxy, and verify WebSockets and Direct Play
 
 ## 7. Authentik (media01)
-- [ ] Authentik + PostgreSQL compose (like course Ch9), DB not published, `.env` not in Git
+- [ ] Deploy the Authentik server, worker and private PostgreSQL network using the [runbook](docs/operations/installation-runbook.md#9-deploy-authentik)
 - [ ] Groups: `pp-pending-players`, `pp-playtesters`, `pp-map-viewers`, `pp-media-users`, `pp-it-admins`
 - [ ] 5 test users (pending, playtester, media, map, IT)
 - [ ] Invitation-only enrollment → new user lands in `pp-pending-players` (`IAM-03`); bad/expired invite refused (`IAM-04`)
