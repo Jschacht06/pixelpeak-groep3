@@ -16,7 +16,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | not run | |
 | [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
 | [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | BLOCKED | 2026-12-04 |
-| [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | not run | |
+| [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | PASS | 2026-12-04 |
 | [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | BLOCKED | 2026-12-04 |
 | [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | PASS | 2026-12-04 |
 | [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | PASS | 2026-12-04 |
@@ -161,14 +161,12 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### PRX-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-04, Arthur.
+- Preconditions / identity: Jellyfin is running on media01 with port `8096` published on the lab address. Requests come from edge01 and from a Windows client.
+- Action: run `curl --connect-timeout 4 -fsi http://10.20.27.122:8096/health` from edge01. In Windows, run `curl.exe --noproxy "*" --connect-timeout 4 -fsS http://10.20.27.122:8096/health` and repeat with the media01 Tailscale address `100.117.86.0`.
+- Expected: edge01 receives HTTP `200`. The Windows client cannot connect directly to either media01 address on port `8096`.
+- Actual / evidence: edge01 received `HTTP/1.1 200 OK`. On Windows, the lab address timed out after 4008 ms and the Tailscale address timed out after 4000 ms. Both client requests returned curl error `28`. [Jellyfin backend test log](../process-dossier.md#8-jellyfin-backend)
+- Status: PASS.
 
 ### PRX-03
 

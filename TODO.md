@@ -13,12 +13,12 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 3. Docker | 🟡 installed and smoke-tested on all three VMs |
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
-| 6. Traefik, join page, Jellyfin | 🟡 Traefik and join page tested, Jellyfin pending |
+| 6. Traefik, join page, Jellyfin | 🟡 Join page and Jellyfin backend tested, Jellyfin browser setup pending |
 | 7. Authentik, enrollment, OIDC | ⬜ not started |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-04. Arthur verified the join page on both access paths and confirmed that the NetBird lab client could not reach the join backend, map backend or Traefik dashboard port. Jellyfin Compose is ready to deploy._
+_Updated 2026-12-04. Arthur verified that edge01 reaches the Jellyfin backend and that the Windows client cannot connect directly to either media01 address on port 8096._
 
 ---
 
@@ -79,9 +79,9 @@ _Updated 2026-12-04. Arthur verified the join page on both access paths and conf
 - [x] Serve the join page on media01 (`media01/join-page/index.html`) without login at `join.pixelpeak.test`. Confirm the NetBird client cannot connect directly to the backend port (`WEB-01`, `WEB-02`) - Arthur
 - [x] Verify that the NetBird lab client cannot reach the Traefik dashboard port (`PRX-03`) - Arthur
 - [ ] Verify that PostgreSQL is unreachable from the client network to complete `PRX-03`
-- [ ] Start Jellyfin on media01 from the [runbook](docs/operations/installation-runbook.md#8-deploy-the-jellyfin-backend), generate one test video and verify backend isolation (`PRX-02`)
+- [x] Start Jellyfin on media01 from the [runbook](docs/operations/installation-runbook.md#8-deploy-the-jellyfin-backend) and verify backend isolation (`PRX-02`) - Arthur
 - [ ] Add and verify the remaining Traefik routes for jellyfin / auth / admin / map (`PRX-01`)
-- [ ] Jellyfin: Traefik as known proxy, WebSockets work, direct play works
+- [ ] Configure the Jellyfin test library, set Traefik as a known proxy, and verify WebSockets and Direct Play
 
 ## 7. Authentik (media01)
 - [ ] Authentik + PostgreSQL compose (like course Ch9), DB not published, `.env` not in Git
