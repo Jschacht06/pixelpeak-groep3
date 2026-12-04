@@ -239,6 +239,15 @@ fi
 sudo docker compose up -d --wait --wait-timeout 600 && sudo docker compose ps
 ```
 
+The first pull and database migrations can take several minutes. The server and worker use the image health check with an eight-minute startup grace period. If Compose reports an unhealthy container during initialization, check status and the latest migration output before restarting any service.
+
+```bash
+sudo docker compose ps
+sudo docker compose logs --tail 15 server worker
+```
+
+If migrations are still advancing, let them finish and check again. Continue to the setup wizard when both Authentik services are healthy. [Authentik monitoring](https://docs.goauthentik.io/sys-mgmt/ops/monitoring)
+
 On the Windows laptop with Tailscale connected, open a local SSH tunnel through edge01. Add the same key option you normally use for SSH if needed.
 
 ```powershell
@@ -255,7 +264,13 @@ curl --connect-timeout 4 -fsi http://10.20.27.122:9000/-/health/ready/
 curl --connect-timeout 4 -fsi --resolve auth.pixelpeak.test:80:10.20.27.121 http://auth.pixelpeak.test/-/health/ready/
 ```
 
-On the Windows laptop, browse to `http://auth.pixelpeak.test/if/admin/` with Tailscale enabled and sign in. With NetBird connected and Tailscale disconnected, confirm the lab route reaches Traefik while direct backend ports stay closed. Expect HTTP `200` and `TcpTestSucceeded: False` for both port probes. Record the PostgreSQL result for [PRX-03](../testing/acceptance-tests.md#prx-03).
+On the Windows laptop with Tailscale enabled, browse to `http://auth.pixelpeak.test/if/admin/` and sign in. Verify the readiness URL returns HTTP `200` and reports the edge01 Tailscale address `100.95.92.24` as its peer.
+
+```powershell
+curl.exe --noproxy "*" -fsi -w "Peer: %{remote_ip}\n" http://auth.pixelpeak.test/-/health/ready/
+```
+
+With NetBird connected and Tailscale disconnected, confirm the lab route reaches Traefik while direct backend ports stay closed. Expect HTTP `200` and `TcpTestSucceeded: False` for both port probes. Record the PostgreSQL result for [PRX-03](../testing/acceptance-tests.md#prx-03).
 
 ```powershell
 curl.exe --noproxy "*" --resolve auth.pixelpeak.test:80:10.20.27.121 -fsi http://auth.pixelpeak.test/-/health/ready/
@@ -263,19 +278,23 @@ Test-NetConnection 10.20.27.122 -Port 9000
 Test-NetConnection 10.20.27.122 -Port 5432
 ```
 
+If the Authentik dashboard reports a clock difference, check `timedatectl status` on media01 and use **Sync now** in Windows **Settings > Time & language > Date & time**. Verify the clocks are synchronized before testing TOTP. [Windows time settings](https://support.microsoft.com/en-us/windows/experience/personalization/set-time-date-and-time-zone-settings-in-windows) and [Authentik TOTP](https://docs.goauthentik.io/add-secure-apps/flows-stages/stages/authenticator_totp/)
+
 ## 10. Create the Authentik groups and enrollment flow
 
 Under **Directory > Groups**, create the five groups below with default permissions. Use `akadmin` to set up the lab. Under **Directory > Users**, create the four role test accounts and assign exactly the group shown. Use **Reset password** to set a unique lab-only password for each account. The pending user comes from the invitation test. [Manage groups](https://docs.goauthentik.io/users-sources/groups/manage_groups/) and [Manage users](https://docs.goauthentik.io/users-sources/user/user_basic_operations/)
 
-| Test user | Group | Creation |
-|---|---|---|
-| `pp-test-pending` | `pp-pending-players` | Invitation flow |
-| `pp-test-playtester` | `pp-playtesters` | Create in the directory |
-| `pp-test-map` | `pp-map-viewers` | Create in the directory |
-| `pp-test-media` | `pp-media-users` | Create in the directory |
-| `pp-test-it` | `pp-it-admins` | Create in the directory |
+| Test user | Account type | Group | Creation |
+|---|---|---|---|
+| `pp-test-pending` | External | `pp-pending-players` | Invitation flow |
+| `pp-test-playtester` | External | `pp-playtesters` | Create in the directory |
+| `pp-test-map` | Internal | `pp-map-viewers` | Create in the directory |
+| `pp-test-media` | Internal | `pp-media-users` | Create in the directory |
+| `pp-test-it` | Internal | `pp-it-admins` | Create in the directory |
 
-1. In **Directory > Invitations > New Invitation**, create an enrollment flow. Use `pixelpeak-enrollment` for the flow slug, select **External** and leave **Continue flow without invitation** disabled. If the flow creation option is unavailable, use Authentik's [manual setup instructions](https://docs.goauthentik.io/users-sources/user/invitations/#manual-setup-without-blueprints).
-2. Under **Flows and Stages > Flows**, open the new flow. Verify it requires an unauthenticated user. Find its **User Write** stage in **Stage Bindings**, then edit that stage and set **Create users group** to `pp-pending-players`.
-3. Return to **Directory > Invitations** and create an invitation for `pixelpeak-enrollment`. Use a short expiry (for example one hour) and enable **Single use**. Paste the copied URL into a private browser window to enroll `pp-test-pending`. In the admin window, verify its only PixelPeak group is `pp-pending-players`. Keep invitation URLs out of Git, logs and screenshots.
-4. In a fresh private session, try the enrollment URL without a token and then reuse the consumed link. Create a separate expired invitation and check that it is also refused. Record the results for [IAM-03](../testing/acceptance-tests.md#iam-03) and [IAM-04](../testing/acceptance-tests.md#iam-04). Verify service denials for [IAM-05](../testing/acceptance-tests.md#iam-05) after the protected routes are configured. [Authentik invitations](https://docs.goauthentik.io/users-sources/user/invitations/)
+The playtester and pending accounts represent external participants. The map, media and IT accounts represent staff for these tests. Test external users through the individual application URL. They do not have an Authentik application dashboard. [External users](https://docs.goauthentik.io/users-sources/user/account-types/external-users/)
+
+1. In **Directory > Invitations**, choose the option to create an enrollment flow with an invitation stage. This option is in the **Flow** list or the arrow beside **New Invitation**, depending on the interface. Use `PixelPeak enrollment` as the display name, `pixelpeak-enrollment` as the slug, and `pixelpeak-invitation` as the invitation stage name. Select **External** and leave **Continue flow without invitation** disabled.
+2. Under **Flows and Stages > Flows**, open `pixelpeak-enrollment`. Verify it requires an unauthenticated user. In **Stage Bindings**, identify its **User Write** stage. Edit that stage under **Flows and Stages > Stages** and set **Create users group** to `pp-pending-players`. Save this setting before using the invitation link.
+3. Use a single-use invitation for `pixelpeak-enrollment` with a short expiry, such as one hour. Reuse the invitation if the flow wizard already created it. Copy the URL and open it in a private browser window to enroll `pp-test-pending`. In the admin window, verify the user exists as **External** and its only PixelPeak group is `pp-pending-players`. Use the directory to verify enrollment if the external user is denied access to the application dashboard after signup. Keep invitation URLs out of Git, logs and screenshots.
+4. Try an invalid token, the consumed invitation link, and a separate invitation after it expires. Close all private windows between attempts to start each check without the previous login session. Each attempt should refuse enrollment. Record the results for [IAM-03](../testing/acceptance-tests.md#iam-03) and [IAM-04](../testing/acceptance-tests.md#iam-04). Verify service denials for [IAM-05](../testing/acceptance-tests.md#iam-05) after the protected routes are configured. [Authentik invitations](https://docs.goauthentik.io/users-sources/user/invitations/)

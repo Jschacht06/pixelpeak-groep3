@@ -4,6 +4,9 @@ x-authentik: &authentik
   image: ghcr.io/goauthentik/server:2026.11.0
   restart: unless-stopped
   shm_size: 512m
+  healthcheck:
+    # First-run database migrations can take several minutes on media01.
+    start_period: 8m
   depends_on:
     postgresql:
       condition: service_healthy

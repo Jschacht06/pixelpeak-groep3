@@ -42,5 +42,5 @@ No secrets in Git. Each host has a local `.env` (ignored); `.env.example` lists 
 | Baseline, VMs, network, host security (weeks 1 to 4) | `m4-baseline` | SSH, UFW, Docker and Compose in place. Baseline evidence and tests in progress. |
 | Tailscale, Split DNS, Minecraft (weeks 5 to 7) | `m7-vpn` | Split DNS and Minecraft access verified. VPN path analysis and the remaining policy checks are pending. |
 | Traefik, Jellyfin, join page, map (week 8) | `m8-proxy` | Traefik serves the join page over the lab and Tailscale. Jellyfin and the map backend are running and their direct client connections timed out. The Jellyfin and protected map routes are pending. |
-| Authentik, OIDC, forward auth, MFA (weeks 9 to 10) | `m10-identity` | Authentik Compose and Traefik route are ready to deploy. |
+| Authentik, OIDC, forward auth, MFA (weeks 9 to 10) | `m10-identity` | Authentik is running through Traefik and all five test identities exist. A valid invitation enrolled an external user into `pp-pending-players`. Denial tests, OIDC and forward auth are pending. |
 | Integration, tests, dossier (week 11) | `m11-final` | not started |

@@ -17,14 +17,14 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
 | [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | BLOCKED | 2026-12-04 |
 | [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | PASS | 2026-12-04 |
-| [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | BLOCKED | 2026-12-04 |
+| [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | PASS | 2026-12-04 |
 | [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | PASS | 2026-12-04 |
 | [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | PASS | 2026-12-04 |
 | [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | not run | |
 | [JEL-02](#jel-02) | negative | playtester without media group gets no Jellyfin access | 3 | not run | |
 | [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | not run | |
 | [IAM-02](#iam-02) | negative | self-supplied identity header does not bypass forward auth | 3 | not run | |
-| [IAM-03](#iam-03) | enrollment | valid time-limited invitation creates an account in pp-pending-players | 3 | not run | |
+| [IAM-03](#iam-03) | enrollment | valid time-limited invitation creates an account in pp-pending-players | 3 | PASS | 2026-12-04 |
 | [IAM-04](#iam-04) | negative | invalid, expired or reused invitation is refused | 3 | not run | |
 | [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | not run | |
 | [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | not run | |
@@ -153,11 +153,11 @@ One central matrix. Every test records: date and tester, preconditions and ident
 ### PRX-01
 
 - Date / tester: 2026-12-04, Arthur.
-- Preconditions / identity: Traefik and the join page are running. The join page requires no application login.
-- Action: request the join page through Traefik using the lab address and the normal hostname with Tailscale enabled. See [WEB-01](#web-01).
+- Preconditions / identity: Traefik, the join page and Authentik are running. The join page requires no application login. The Authentik browser check used `akadmin`.
+- Action: request the join page through Traefik using the lab address and the normal hostname with Tailscale enabled. From Windows, run `curl.exe --noproxy "*" --resolve auth.pixelpeak.test:80:10.20.27.121 -fsi http://auth.pixelpeak.test/-/health/ready/` for the Authentik lab route. Sign in to the Authentik admin interface through its configured hostname. See [WEB-01](#web-01).
 - Expected: all five web hosts route through Traefik to the intended service.
-- Actual: `join.pixelpeak.test` returned HTTP `200` on both access paths.
-- Status: BLOCKED. The Jellyfin, Authentik, admin and protected map routes still need deployment and verification.
+- Actual / evidence: `join.pixelpeak.test` returned HTTP `200` on both access paths. The Authentik readiness request returned HTTP `200` with `X-Powered-By: authentik` on the lab route, and Arthur opened the admin dashboard through `auth.pixelpeak.test`. [Authentik deployment log](../process-dossier.md#9-authentik-deployment-and-groups)
+- Status: BLOCKED. A separate Tailscale request to Authentik is pending, along with deployment and verification of the Jellyfin, admin and protected map routes.
 
 ### PRX-02
 
@@ -171,11 +171,11 @@ One central matrix. Every test records: date and tester, preconditions and ident
 ### PRX-03
 
 - Date / tester: 2026-12-04, Arthur.
-- Preconditions / identity: Windows laptop using the NetBird lab route with Tailscale disconnected. The join and map backends are running.
-- Action: make direct HTTP requests to `10.20.27.122:8081` and `10.20.27.123:8082` with a four-second connection timeout. Probe the dashboard port with `Test-NetConnection 10.20.27.121 -Port 8080`. See [WEB-02](#web-02) and [MAP-03](#map-03).
-- Expected: the client cannot reach PostgreSQL, the join or map backend ports, or the Traefik dashboard.
-- Actual: both backend requests timed out. The dashboard probe returned `TcpTestSucceeded: False`. [Join page and proxy test log](../process-dossier.md#7-traefik-and-join-page)
-- Status: BLOCKED for the full test. The PostgreSQL reachability check remains pending.
+- Preconditions / identity: Windows laptop using the NetBird lab route. Authentik, PostgreSQL, Traefik and the join and map backends are running. PostgreSQL uses an internal Docker network with no published port.
+- Action: make direct HTTP requests to `10.20.27.122:8081` and `10.20.27.123:8082` with a four-second connection timeout. Use `Test-NetConnection` to probe `10.20.27.121:8080` and `10.20.27.122` on TCP `9000` and `5432`. See [WEB-02](#web-02) and [MAP-03](#map-03).
+- Expected: the client cannot connect directly to the PostgreSQL, Authentik, join or map backend ports or the Traefik dashboard port.
+- Actual / evidence: the join and map backend requests timed out. The dashboard, Authentik and PostgreSQL port probes each returned `TcpTestSucceeded: False`. The Authentik and PostgreSQL probes showed the NetBird interface `wt0`. [Join page and proxy test log](../process-dossier.md#7-traefik-and-join-page) and [Authentik deployment log](../process-dossier.md#9-authentik-deployment-and-groups)
+- Status: PASS.
 
 ### WEB-01
 
@@ -241,14 +241,12 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### IAM-03
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-04, Arthur.
+- Preconditions / identity: Authentik has an invitation enrollment flow for External users. The candidate does not yet have an account. [Enrollment runbook](../operations/installation-runbook.md#10-create-the-authentik-groups-and-enrollment-flow)
+- Action: redeem a valid invitation as `pp-test-pending`, then inspect the user type and pending group membership in the admin interface.
+- Expected: Authentik creates an active External user and assigns `pp-pending-players` during enrollment.
+- Actual / evidence: the Users list showed `pp-test-pending` as active and External. The `pp-pending-players` Users tab showed the account as a member. The post-enrollment page reported that the application dashboard is limited to Internal users. [Invitation enrollment log](../process-dossier.md#10-invitation-enrollment)
+- Status: PASS.
 
 ### IAM-04
 

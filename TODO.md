@@ -14,11 +14,11 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
 | 6. Traefik, join page, Jellyfin | 🟡 Join page and Jellyfin backend tested, Jellyfin browser setup pending |
-| 7. Authentik, enrollment, OIDC | 🟡 Compose and Traefik route ready, deployment pending |
+| 7. Authentik, enrollment, OIDC | 🟡 Test identities created and valid invitation verified, denial tests and OIDC pending |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-04. Arthur verified that edge01 reaches the Jellyfin backend and that the Windows client cannot connect directly to either media01 address on port 8096._
+_Updated 2026-12-04. Arthur created the five PixelPeak test identities and verified that an invitation enrolls the pending account in `pp-pending-players`._
 
 ---
 
@@ -78,16 +78,17 @@ _Updated 2026-12-04. Arthur verified that edge01 reaches the Jellyfin backend an
 - [x] Deploy Traefik on edge01 and verify the lab and Tailscale join page routes - Arthur
 - [x] Serve the join page on media01 (`media01/join-page/index.html`) without login at `join.pixelpeak.test`. Confirm the NetBird client cannot connect directly to the backend port (`WEB-01`, `WEB-02`) - Arthur
 - [x] Verify that the NetBird lab client cannot reach the Traefik dashboard port (`PRX-03`) - Arthur
-- [ ] Verify that PostgreSQL is unreachable from the client network to complete `PRX-03`
+- [x] Verify that the NetBird lab client cannot reach the Authentik or PostgreSQL backend port (`PRX-03`) - Arthur
 - [x] Start Jellyfin on media01 from the [runbook](docs/operations/installation-runbook.md#8-deploy-the-jellyfin-backend) and verify backend isolation (`PRX-02`) - Arthur
-- [ ] Add and verify the remaining Traefik routes for jellyfin / auth / admin / map (`PRX-01`)
+- [ ] Add and verify the Traefik routes for jellyfin / admin / map and record a Tailscale request to the Authentik route (`PRX-01`)
 - [ ] Configure the Jellyfin test library, set Traefik as a known proxy, and verify WebSockets and Direct Play
 
 ## 7. Authentik (media01)
-- [ ] Deploy the Authentik server, worker and private PostgreSQL network using the [runbook](docs/operations/installation-runbook.md#9-deploy-authentik)
-- [ ] Groups: `pp-pending-players`, `pp-playtesters`, `pp-map-viewers`, `pp-media-users`, `pp-it-admins`
-- [ ] 5 test users (pending, playtester, media, map, IT)
-- [ ] Invitation-only enrollment → new user lands in `pp-pending-players` (`IAM-03`); bad/expired invite refused (`IAM-04`)
+- [x] Deploy the Authentik server, worker and private PostgreSQL network using the [runbook](docs/operations/installation-runbook.md#9-deploy-authentik) - Arthur
+- [x] Create `pp-pending-players`, `pp-playtesters`, `pp-map-viewers`, `pp-media-users` and `pp-it-admins` - Arthur
+- [x] Create the five test users (pending, playtester, media, map, IT) - Arthur
+- [x] Verify that valid invitation enrollment adds the new user to `pp-pending-players` (`IAM-03`) - Arthur
+- [ ] Verify that invalid, expired and reused invitations are refused (`IAM-04`)
 - [ ] Pending user has no access anywhere (`IAM-05`)
 - [ ] Jellyfin OIDC via SSO plugin, only `pp-media-users` (`JEL-01`, `JEL-02`)
 - [ ] Break-glass local Jellyfin admin (password NOT in Git)

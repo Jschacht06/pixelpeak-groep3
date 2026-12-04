@@ -115,6 +115,16 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - On 2026-12-04, Arthur tested the Jellyfin backend deployed from commit `4037b01`. From edge01, Jellyfin returned HTTP `200` at `10.20.27.122:8096/health` at 19:45:13 CET. [Installation runbook](operations/installation-runbook.md#8-deploy-the-jellyfin-backend)
 - From the Windows laptop, direct connections to the media01 lab address `10.20.27.122:8096` and the Tailscale address `100.117.86.0:8096` timed out after 4008 ms and 4000 ms respectively. The browser setup and playback test follow the Authentik integration. [PRX-02](testing/acceptance-tests.md#prx-02)
 
+### 9. Authentik deployment and groups
+
+- On 2026-12-04, Arthur deployed Authentik 2026.11.0 with PostgreSQL on media01 and pulled the Traefik route on edge01 from commit `3157a14`. During the first boot, Compose reported unhealthy services while the worker was applying database migrations. The admin dashboard subsequently showed one worker and a healthy embedded outpost. [Installation runbook](operations/installation-runbook.md#9-deploy-authentik)
+- At 20:24:13 CET, the lab-side request to `http://auth.pixelpeak.test/-/health/ready/` through edge01 returned HTTP `200`. The Windows client's direct probes to media01 on TCP `9000` and `5432` both returned `TcpTestSucceeded: False` via NetBird. [PRX-01](testing/acceptance-tests.md#prx-01) and [PRX-03](testing/acceptance-tests.md#prx-03)
+- Arthur signed in as `akadmin` and created all five PixelPeak groups. The group list showed zero members in those groups and no superuser privileges for them. The dashboard reported a server-client time difference greater than five seconds. Clock alignment and test identity enrollment still need verification before the MFA tests. [Groups and enrollment](operations/installation-runbook.md#10-create-the-authentik-groups-and-enrollment-flow)
+
+### 10. Invitation enrollment
+
+- On 2026-12-04, Arthur redeemed an invitation to register `pp-test-pending`. The directory showed all five test identities, listed `pp-test-pending` as an active External user, and showed it as a member of `pp-pending-players`. After enrollment, Authentik denied the External user access to its application dashboard. [IAM-03](testing/acceptance-tests.md#iam-03)
+
 ---
 
 ## Sources used
