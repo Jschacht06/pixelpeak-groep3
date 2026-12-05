@@ -25,7 +25,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | not run | |
 | [IAM-02](#iam-02) | negative | self-supplied identity header does not bypass forward auth | 3 | not run | |
 | [IAM-03](#iam-03) | enrollment | valid time-limited invitation creates an account in pp-pending-players | 3 | PASS | 2026-12-04 |
-| [IAM-04](#iam-04) | negative | invalid, expired or reused invitation is refused | 3 | not run | |
+| [IAM-04](#iam-04) | negative | invalid, expired or reused invitation is refused | 3 | PASS | 2026-12-05 |
 | [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | not run | |
 | [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | not run | |
 | [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | not run | |
@@ -250,14 +250,12 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### IAM-04
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-05, Arthur.
+- Preconditions / identity: the deployed enrollment flow is `pixel-peak-enrollment`. Each negative test requires a signed-out browser session. The expired invitation must be unused. The consumed single-use invitation must be tested before its original expiry.
+- Action: open the flow with an invalid token, an expired invitation and a consumed single-use invitation.
+- Expected: Authentik rejects all three attempts before registration and creates no new account.
+- Actual / evidence: the expired invitation (12:34 CET), consumed single-use invitation (12:39 CET) and dummy token (12:40 CET) each reached `pixel-peak-enrollment` in a fresh Incognito session. Authentik displayed “Ongeldige uitnodiging/uitnodiging niet gevonden” for each and stopped before registration. [Invitation enrollment log](../process-dossier.md#10-invitation-enrollment)
+- Status: PASS.
 
 ### IAM-05
 

@@ -14,11 +14,11 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
 | 6. Traefik, join page, Jellyfin | 🟡 Join page and Jellyfin backend tested, Jellyfin browser setup pending |
-| 7. Authentik, enrollment, OIDC | 🟡 Test identities created and valid invitation verified, denial tests and OIDC pending |
+| 7. Authentik, enrollment, OIDC | 🟡 Invitation enrollment and rejection tests passed, service access tests and OIDC pending |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-04. Arthur created the five PixelPeak test identities and verified that an invitation enrolls the pending account in `pp-pending-players`._
+_Updated 2026-12-05. Arthur verified rejection of an invalid token, an expired invitation and a reused single-use invitation._
 
 ---
 
@@ -88,7 +88,7 @@ _Updated 2026-12-04. Arthur created the five PixelPeak test identities and verif
 - [x] Create `pp-pending-players`, `pp-playtesters`, `pp-map-viewers`, `pp-media-users` and `pp-it-admins` - Arthur
 - [x] Create the five test users (pending, playtester, media, map, IT) - Arthur
 - [x] Verify that valid invitation enrollment adds the new user to `pp-pending-players` (`IAM-03`) - Arthur
-- [ ] Verify that invalid, expired and reused invitations are refused (`IAM-04`)
+- [x] Verify that invalid, expired and reused invitations are refused (`IAM-04`) - Arthur
 - [ ] Pending user has no access anywhere (`IAM-05`)
 - [ ] Jellyfin OIDC via SSO plugin, only `pp-media-users` (`JEL-01`, `JEL-02`)
 - [ ] Break-glass local Jellyfin admin (password NOT in Git)
