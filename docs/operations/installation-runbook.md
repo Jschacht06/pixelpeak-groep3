@@ -213,7 +213,7 @@ curl.exe --noproxy "*" --connect-timeout 4 -fsS http://10.20.27.122:8096/health
 curl.exe --noproxy "*" --connect-timeout 4 -fsS http://100.117.86.0:8096/health
 ```
 
-Complete the setup wizard and configure `/media` and the teacher-approved SSO plugin during the Authentik integration, before making `jellyfin.pixelpeak.test` available to users through Traefik. At that stage, configure `10.20.27.121` under Jellyfin's **Known Proxies** and test browser playback for **Direct Play**. [Jellyfin reverse proxy documentation](https://jellyfin.org/docs/general/post-install/networking/reverse-proxy/)
+Continue with [Jellyfin browser setup and Authentik integration](#11-configure-jellyfin-for-authentik).
 
 ## 9. Deploy Authentik
 
@@ -298,3 +298,38 @@ The playtester and pending accounts represent external participants. The map, me
 2. Under **Flows and Stages > Flows**, open `pixel-peak-enrollment`. Verify it requires an unauthenticated user. In **Stage Bindings**, identify its **User Write** stage. Edit that stage under **Flows and Stages > Stages** and set **Create users group** to `pp-pending-players`. Save this setting before using the invitation link.
 3. Use a single-use invitation for `pixel-peak-enrollment` with a short expiry, such as one hour. Reuse the invitation if the flow wizard already created it. Copy the URL and open it in a private browser window to enroll `pp-test-pending`. In the admin window, verify the user exists as **External** and its only PixelPeak group is `pp-pending-players`. Use the directory to verify enrollment if the external user is denied access to the application dashboard after signup. Keep invitation URLs out of Git, logs and screenshots.
 4. On `/if/flow/pixel-peak-enrollment/`, try a dummy `itoken`, an unused invitation after expiry, and a consumed single-use invitation before its original expiry. Close every Incognito window between cases, including the window used to redeem the single-use invitation. If Authentik shows an account name and says the flow does not apply to the current user, repeat the check signed out. A valid rejection stops before registration and creates no account. Record the results for [IAM-03](../testing/acceptance-tests.md#iam-03) and [IAM-04](../testing/acceptance-tests.md#iam-04). Verify service denials for [IAM-05](../testing/acceptance-tests.md#iam-05) after the protected routes are configured. [Authentik invitations](https://docs.goauthentik.io/users-sources/user/invitations/)
+
+## 11. Configure Jellyfin for Authentik
+
+### Verify the IdP connection
+
+Jellyfin resolves `auth.pixelpeak.test` to the lab IP of edge01 inside its container. This gives it a server-to-server path to Authentik discovery and token endpoints using the same issuer hostname as the browser. The backend port remains subject to [PRX-02](../testing/acceptance-tests.md#prx-02). [Docker Compose hostname mappings](https://docs.docker.com/compose/how-tos/networking/#custom-dns-with-extra_hosts)
+
+On `media01`, pull the Compose update and start the Jellyfin service. Check the media mount and expect `HTTP 200` from Authentik through Traefik.
+
+```bash
+cd /opt/pixelpeak-groep3 && git pull --ff-only && cd media01
+sudo docker compose up -d --wait jellyfin
+sudo docker compose exec -T jellyfin ls -lh /media
+sudo docker compose exec -T jellyfin curl --noproxy '*' -fsS -o /dev/null -w 'HTTP %{http_code}\n' http://auth.pixelpeak.test/-/health/ready/
+```
+
+### Set up the library and local administrator
+
+On Windows with Tailscale connected, open an SSH tunnel through edge01 and keep that terminal open. Add your usual SSH key option if required.
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18096:10.20.27.122:8096 arthur@100.95.92.24
+```
+
+1. Open `http://127.0.0.1:18096/`. If the wizard opens, create a local administrator with a unique lab password and store it outside Git. Keep this account available for break-glass access through the tunnel during an IdP outage. [Jellyfin setup wizard](https://jellyfin.org/docs/general/post-install/setup-wizard/)
+2. Add a home videos library named `PixelPeak Test` pointing to `/media`. Choose a short browser-compatible clip, such as `PixelPeak-Test.mp4` from section 8. Play it in the browser and check that the dashboard reports **Direct Play**. [Jellyfin libraries](https://jellyfin.org/docs/general/server/libraries/)
+3. In the network settings, set **Known Proxies** to `10.20.27.121` and save. Allow client connections from the lab and tailnet through Traefik. If the wizard offers automatic port mapping, leave it off. [Jellyfin reverse proxy documentation](https://jellyfin.org/docs/general/post-install/networking/reverse-proxy/)
+
+### Configure OIDC and activate the route
+
+Chapter 11 §6.8 requires a lecturer-approved Jellyfin SSO/OIDC plugin release. Confirm the repository and version, compatibility with Jellyfin 12.4, and support for the lab's issuer URL before installing it. Use the plugin's documented client type, scopes and exact callback URI on `jellyfin.pixelpeak.test`. Keep any client secret out of Git and screenshots.
+
+Create the `Jellyfin` application in Authentik with slug `jellyfin` and bind `pp-media-users` as the group allowed to sign in. Use the authorization code flow and a strict redirect URI. Verify that the plugin provisions a non-admin Jellyfin account with access to the test library. [Authentik OAuth 2.0 provider](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/) and [application bindings](https://docs.goauthentik.io/add-secure-apps/applications/manage_apps/)
+
+The [Jellyfin route file](../../edge01/traefik/jellyfin.yml) sits outside Traefik's watched `dynamic/` directory. Once Jellyfin setup and the group-restricted OIDC configuration are ready, move the file into `edge01/traefik/dynamic/` in Git and deploy it to edge01. Then verify `jellyfin.pixelpeak.test` from lab and Tailscale clients. Check WebSocket connectivity and Direct Play through the proxy. Use `pp-test-media` for [JEL-01](../testing/acceptance-tests.md#jel-01), `pp-test-playtester` for [JEL-02](../testing/acceptance-tests.md#jel-02), and `pp-test-pending` for the Jellyfin portion of [IAM-05](../testing/acceptance-tests.md#iam-05). Start each sign-in test signed out of both Jellyfin and Authentik.

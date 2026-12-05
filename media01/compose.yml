@@ -19,6 +19,8 @@ services:
     restart: unless-stopped
     cpus: 1.0
     mem_limit: 1536m
+    extra_hosts:
+      auth.pixelpeak.test: "10.20.27.121"
     ports:
       - "10.20.27.122:8096:8096/tcp"
     volumes:
