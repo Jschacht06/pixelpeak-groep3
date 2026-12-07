@@ -25,10 +25,9 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - Date / who: 2026-11-28, Juha
 - Status so far: three Debian VMs created and installed (edge01, media01, game01).
 - Check 2026-11-28 (`hostname`, `ip -br a`, `ip route`): edge01 10.20.27.121/16, media01 10.20.27.122/16, game01 10.20.27.123/16, all `default via 10.20.0.1 dev ens18`. Interface name `ens18` on all three. Lab DNS 10.20.0.1 (from course Ch6). 
-- Planned (update when done): check the Proxmox host's address, gateway and free addresses in our block; created edge01, media01 and game01 with `qm create` (commands in the runbook so it is reproducible).
+- Proxmox checks (2026-12-07, Juha): host `vmbr0` is `10.20.27.4/24`, default via 10.20.0.
 - Why: see [ADR-001](architecture/decisions/ADR-001-debian-minimal.md), [ADR-002](architecture/decisions/ADR-002-ip-plan.md), [resource budget](architecture/resource-budget.md).
-- Checks: _paste conflict check result, `qm list`, `pvesm status` (redacted where needed)_
-- Problems and fixes: _fill in, e.g. storage name differed, ISO checksum, installer network detection_
+- Checks: address check from the Proxmox host (`ping` each address, then `ip neigh`): only .121, .122 and .123 answer, with the MACs of our three VMs; .120 and .124 to .129 do not answer. Resources: see [resource budget](architecture/resource-budget.md) (`PVE-01`).
 - Commits / tags: _fill in_
 
 ### 2. Host security baseline
@@ -48,7 +47,7 @@ How this environment was built, in order. Each entry: what we did, why, how we c
   Second SSH session after enabling: works (no lock-out).
 - On 2026-11-30, Arthur opened SSH sessions on edge01, media01 and game01. `hostname` and `whoami` confirmed the intended hosts and the personal admin account. On all three, `timedatectl status` showed `System clock synchronized: yes` and `sudo ufw status verbose` showed an active firewall with default deny incoming. See [MGT-01](testing/acceptance-tests.md#mgt-01), [baseline pre-checks](testing/acceptance-tests.md#baseline-evidence), and the [pre-Docker listener inventory](operations/listeners/before-docker.md).
 - Arthur will edit and push from the laptop. VMs can pull over HTTPS from the public repository without a personal token.
-- The negative SSH test (`BASE-04`) remains open.
+- Problem and fix (2026-12-07, Juha): `BASE-04` **failed** at first. A test user outside `ssh-admins` (`pp-test-staff`, valid key) could log in over SSH: `AllowGroups` had never been configured. Fix on all three VMs: `AllowGroups ssh-admins` in `/etc/ssh/sshd_config.d/10-pixelpeak.conf`, `sshd -t`, `systemctl reload ssh`, with a second SSH session open. Retest: admin login works, `pp-test-staff` gets `Permission denied`. `BASE-04` PASS.
 - On 2026-11-30, SSH to media01's lab address over NetBird timed out. The later TCP/9999 probe reached `ens18` from a source outside the `10.20.0.0/16` SSH allow range, and UFW logged the drop. The TCP/22 timeout has no matching firewall log in the captured evidence. Disconnecting Tailscale ended the SSH session that was running the listener, so Arthur repeated the test from game01 across the lab network.
 - The retest passed with the listener active. The connection from game01 timed out and media01 logged the matching drops on `ens18`. [Baseline evidence](testing/acceptance-tests.md#baseline-evidence)
 
@@ -78,6 +77,7 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - Evidence: `sudo iptables -S DOCKER-USER` showed the `ens18` rule for edge01, the logging and drop rules on both VMs, and the TCP/25565 exception on game01. End-to-end tests of backend isolation follow service deployment.
 - Version check: `sudo docker version --format '{{.Server.Version}}'` returned `29.10.1` on edge01, media01 and game01.
 - Smoke test: `docker compose version` returned `v5.8.1` and `sudo docker run --rm hello-world` printed `Hello from Docker!` on all three VMs. [BASE-06](testing/acceptance-tests.md#baseline-evidence) passed.
+- Problem and fix (2026-12-07, Juha): `/etc/docker/daemon.json` did not exist on any VM, so container logs had no size limit (disk risk R-06). Added `json-file` with `max-size 10m`, `max-file 3`, restarted Docker and recreated all containers with `docker compose up -d --force-recreate` (log options only apply to new containers). Admins added to the `docker` group.
 - Listener comparison: `sudo ss -tulpn` showed the same SSH and Tailscale listeners on all three VMs before and after Docker installation. See the [post-Docker inventory](operations/listeners/after-docker.md).
 - Commits / tags:
 

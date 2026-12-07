@@ -8,9 +8,9 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 
 | Phase | Status |
 |---|---|
-| 1. VMs and network | 🟡 VMs up, Proxmox checks pending |
-| 2. Host security (SSH, firewall) | 🟡 configured, negative tests pending |
-| 3. Docker | 🟡 installed and smoke-tested on all three VMs |
+| 1. VMs and network | ✅ done |
+| 2. Host security (SSH, firewall) | ✅ done |
+| 3. Docker | ✅ done |
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
 | 6. Traefik, join page, Jellyfin | 🟡 Jellyfin Direct Play verified privately, Traefik playback test pending |
@@ -18,17 +18,18 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-05. Arthur verified rejection of an invalid token, an expired invitation and a reused single-use invitation._
+_Updated 2026-12-07 by Juha. Phases 1 to 3 closed: Proxmox checks, PVE-01, BASE-04 (failed, fixed with AllowGroups). Next: VPN-04, path analysis, Jellyfin library._
 
 ---
 
 ## 1. VMs and network
 - [x] 3 Debian 13 VMs: edge01 `.121`, media01 `.122`, game01 `.123` (all /16, gateway 10.20.0.1) — Juha
 - [x] Lab DNS 10.20.0.1 in `/etc/resolv.conf` on all VMs — Juha
-- [ ] Check the Proxmox host's own IP (expected `.120`) and note it in [ip-plan.md](docs/network/ip-plan.md)
-- [ ] Fill in the free-address check in [ip-plan.md](docs/network/ip-plan.md)
-- [ ] Measure CPU / RAM / disk on the Proxmox host → [resource-budget.md](docs/architecture/resource-budget.md) (`PVE-01`)
-- [ ] Check [vm-inventory.md](proxmox/vm-inventory.md) matches the real VMs
+- [x] Check the Proxmox host's own IP: `10.20.27.4/24`, lecturer's management interface, left unchanged ([ip-plan.md](docs/network/ip-plan.md)) — Juha
+- [x] Free-address check in [ip-plan.md](docs/network/ip-plan.md) — Juha
+- [x] Measure CPU / RAM / disk on the Proxmox host → [resource-budget.md](docs/architecture/resource-budget.md) (`PVE-01`) — Juha
+- [x] Check [vm-inventory.md](proxmox/vm-inventory.md) matches the real VMs — Juha
+- [ ] Ask the lecturer about the Proxmox host address `10.20.27.4` being outside our block
 
 ## 2. Host security
 - [x] Personal non-root admin user with SSH key on every VM — Juha
@@ -38,19 +39,19 @@ _Updated 2026-12-05. Arthur verified rejection of an invalid token, an expired i
 - [x] Teammate: own Linux account + SSH key on every VM via `sudo ./scripts/add-it-admin.sh` (adds `sudo` + `ssh-admins`, and `docker` if installed)
 - [x] Arthur: verify SSH access to all three VMs (`MGT-01`)
 - [x] Arthur: use the laptop for edits and pushes, and the public GitHub repo for VM pulls
-- [ ] Test: SSH with a non-admin test user is refused (`BASE-04`)
+- [x] Test: SSH with a non-admin test user is refused (`BASE-04`): failed first, fixed with `AllowGroups ssh-admins` — Juha
 - [x] Verify that UFW blocks lab traffic from game01 to a live TCP/9999 listener on media01 (`BASE-05`) — Arthur
 - [x] Time sync OK: `timedatectl` shows synchronized on all VMs (`BASE-03`) — Arthur
 - [x] Capture `sudo ss -tulpn` on all three VMs before Docker ([listener inventory](docs/operations/listeners/before-docker.md)) — Arthur
 
 ## 3. Docker
 - [x] Install Docker Engine and confirm `docker compose` works on all three VMs ([runbook](docs/operations/installation-runbook.md#3-install-docker-and-compose)) — Arthur
-- [ ] Add admins to the `docker` group, log out/in
+- [x] Add admins to the `docker` group, log out/in — Juha
 - [x] Verify the saved `DOCKER-USER` block is loaded on media01 and game01 after `sudo ufw reload` — Arthur
 - [x] Record Docker Engine version `29.10.1` on all three VMs — Arthur
 - [x] Record Compose `v5.8.1` and the successful `hello-world` run on all three VMs (`BASE-06`) — Arthur
 - [x] Compare pre- and post-Docker listeners on all three VMs ([comparison](docs/operations/listeners/after-docker.md)) — Arthur
-- [ ] Verify the Docker log rotation settings in the [resource budget](docs/architecture/resource-budget.md)
+- [x] Docker log rotation: `/etc/docker/daemon.json` was missing, added (10 MB × 3) and containers recreated — Juha
 
 ## 4. Tailscale
 - [x] Tailscale on all three VMs with tags `tag:edge`, `tag:media`, `tag:game` — Juha

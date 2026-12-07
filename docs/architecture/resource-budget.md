@@ -21,4 +21,4 @@ Rules we follow:
 
 | Date | Moment | Host CPU | Host RAM used | Host storage free | Notes |
 |---|---|---|---|---|---|
-| _fill in_ | after VM creation | | | | |
+| 2026-12-07 | all services running (Minecraft, Jellyfin, Authentik, Traefik) | 5 cores | 11 GiB of 13 GiB used, 1.9 GiB available, no swap | `local-zfs` 53.6 GB free of 69.6 GB (23 % used), `local` 53.6 GB free | host reports 13 GiB RAM, not 15 GB; ZFS ARC cache counts as used |

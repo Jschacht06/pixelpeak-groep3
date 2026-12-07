@@ -6,7 +6,7 @@ All VMs use the lab mask **/16**, not /28 or /24: the block of ten is an allocat
 
 | Address | Use | Status |
 |---|---|---|
-| 10.20.27.4 | outer Proxmox machine | verify, do not change |
+| 10.20.27.4/24 | outer Proxmox machine (`vmbr0`) | |
 | 10.20.27.121 | `edge01`: Traefik, DNS, Tailscale | assigned |
 | 10.20.27.122 | `media01`: Jellyfin, Authentik, adminapp, join page | assigned |
 | 10.20.27.123 | `game01`: Minecraft, world map | assigned |
@@ -23,7 +23,6 @@ for i in $(seq 120 129); do
   arping -c 2 -w 3 -I vmbr0 10.20.27.$i >/dev/null 2>&1 && echo "10.20.27.$i IN USE" || echo "10.20.27.$i free"
 done
 ```
-
 
 ## Tailscale addresses
 

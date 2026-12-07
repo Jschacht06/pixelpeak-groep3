@@ -6,7 +6,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 | ID | Type | Test | Part | Status | Last run |
 |---|---|---|---|---|---|
-| [PVE-01](#pve-01) | resource | the three VMs stay within CPU, RAM and disk budget | 1 | not run | |
+| [PVE-01](#pve-01) | resource | the three VMs stay within CPU, RAM and disk budget | 1 | PASS | 2026-12-07 |
 | [SEC-01](#sec-01) | negative | Guest reaches no internal or management zone | 2 | not run | |
 | [SEC-02](#sec-02) | negative | Staff or playtester cannot reach a management interface | 2 | not run | |
 | [MGT-01](#mgt-01) | positive | an IT admin reaches the intended VM via SSH | 1 | PASS | 2026-11-30 |
@@ -49,7 +49,8 @@ One central matrix. Every test records: date and tester, preconditions and ident
 ### Baseline evidence
 
 - `BASE-03` PASS on 2026-11-30 (Arthur). `timedatectl status` showed `System clock synchronized: yes` and `NTP service: active` on edge01, media01 and game01.
-- `BASE-04` configuration checked on 2026-11-28 (Juha). `sudo sshd -T` showed root and password login disabled on all three VMs. The negative login attempts are pending.
+- `BASE-04` configuration checked on 2026-11-28 (Juha). `sudo sshd -T` showed root and password login disabled on all three VMs.
+- `BASE-04` FAIL on 2026-12-07 (Juha): non-admin test user `pp-test-staff` with a valid key could log in on media01, because `AllowGroups` was not set. Fixed with `AllowGroups ssh-admins` on all three VMs. Retest PASS on 2026-12-07: admin login works, `pp-test-staff` gets `Permission denied (publickey)`.
 - `BASE-05` PASS on 2026-11-30 (Arthur). With `nc -l 10.20.27.122 9999` running on media01, game01 ran `timeout --verbose 3s bash -c 'true > /dev/tcp/10.20.27.122/9999'`. The connection timed out. At 17:19 CET, media01 logged three blocked SYNs on `ens18` from `10.20.27.123` to `10.20.27.122:9999`. Redacted kernel log excerpt with other fields omitted: `[UFW BLOCK] IN=ens18 SRC=10.20.27.123 DST=10.20.27.122 PROTO=TCP DPT=9999 SYN`. Arthur stopped the listener with Ctrl+C after the test.
 - `BASE-06` PASS on 2026-11-30 (Arthur). On edge01, media01 and game01, `sudo docker version --format '{{.Server.Version}}'` returned `29.10.1`, `docker compose version` returned `v5.8.1`, and `sudo docker run --rm hello-world` printed `Hello from Docker!`.
 - Arthur captured the listeners on 2026-11-30. The [pre-Docker inventory](../operations/listeners/before-docker.md) and [post-Docker inventory](../operations/listeners/after-docker.md) matched on all three VMs.
@@ -58,14 +59,14 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### PVE-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-07, Juha
+- Preconditions / identity: root shell on the Proxmox host; Minecraft, Jellyfin, Authentik and Traefik running
+- Action: `qm list`, `qm config <id>`, `free -h`, `nproc`, `pvesm status`
+- Expected: VMs together ≤ 5 vCPU and fit in host RAM without swap; ≥ 15 GB storage free
+- Actual: 1 + 2 + 2 = 5 vCPU, 1536 + 5632 + 3584 MB = 10.5 GiB fixed RAM (balloon 0); host 11 GiB used of 13 GiB, 1.9 GiB available, no swap; `local-zfs` 53.6 GB free (23 % used)
+- Status: PASS
+- Evidence: see [resource budget](../architecture/resource-budget.md#measurements)
+- Issue: host has 13 GiB RAM instead of the 15 GB in the assignment; margin is small, watch it during Jellyfin playback
 
 ### SEC-01
 
