@@ -13,7 +13,7 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 3. Docker | 🟡 installed and smoke-tested on all three VMs |
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
-| 6. Traefik, join page, Jellyfin | 🟡 Join page and Jellyfin backend tested, Jellyfin browser setup pending |
+| 6. Traefik, join page, Jellyfin | 🟡 Jellyfin Direct Play verified privately, Traefik playback test pending |
 | 7. Authentik, enrollment, OIDC | 🟡 Invitation enrollment and rejection tests passed, service access tests and OIDC pending |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
@@ -81,7 +81,9 @@ _Updated 2026-12-05. Arthur verified rejection of an invalid token, an expired i
 - [x] Verify that the NetBird lab client cannot reach the Authentik or PostgreSQL backend port (`PRX-03`) - Arthur
 - [x] Start Jellyfin on media01 from the [runbook](docs/operations/installation-runbook.md#8-deploy-the-jellyfin-backend) and verify backend isolation (`PRX-02`) - Arthur
 - [ ] Add and verify the Traefik routes for jellyfin / admin / map and record a Tailscale request to the Authentik route (`PRX-01`)
-- [ ] Configure the Jellyfin test library, set Traefik as a known proxy, and verify WebSockets and Direct Play
+- [x] Verify Jellyfin browser playback reports Direct Play during private setup - Arthur
+- [x] Set Jellyfin Known Proxies to the edge01 lab address `10.20.27.121` - Arthur
+- [ ] Restart Jellyfin to apply the known proxy setting, then verify WebSockets and Direct Play through Traefik
 
 ## 7. Authentik (media01)
 - [x] Deploy the Authentik server, worker and private PostgreSQL network using the [runbook](docs/operations/installation-runbook.md#9-deploy-authentik) - Arthur

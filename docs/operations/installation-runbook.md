@@ -324,7 +324,19 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18096:10.20.27.122:8096 arthur@1
 
 1. Open `http://127.0.0.1:18096/`. If the wizard opens, create a local administrator with a unique lab password and store it outside Git. Keep this account available for break-glass access through the tunnel during an IdP outage. [Jellyfin setup wizard](https://jellyfin.org/docs/general/post-install/setup-wizard/)
 2. Add a home videos library named `PixelPeak Test` pointing to `/media`. Choose a short browser-compatible clip, such as `PixelPeak-Test.mp4` from section 8. Play it in the browser and check that the dashboard reports **Direct Play**. [Jellyfin libraries](https://jellyfin.org/docs/general/server/libraries/)
-3. In the network settings, set **Known Proxies** to `10.20.27.121` and save. Allow client connections from the lab and tailnet through Traefik. If the wizard offers automatic port mapping, leave it off. [Jellyfin reverse proxy documentation](https://jellyfin.org/docs/general/post-install/networking/reverse-proxy/)
+3. Go to **Dashboard > Networking > Server Address Settings** and set **Known Proxies** to `10.20.27.121`. In Dutch, the labels are **Netwerken > Instellingen serveradres > Bekende proxy's**. Leave **Published Server URI** blank for this configuration. After **Save**, check for the confirmation at the top or reload and confirm that **Known Proxies** retains the value. Allow client connections from the lab and tailnet through Traefik. If the wizard offers automatic port mapping, leave it off. [Jellyfin reverse proxy documentation](https://jellyfin.org/docs/general/post-install/networking/reverse-proxy/)
+
+To check the persisted value, run the following command on `media01` from `/opt/pixelpeak-groep3/media01`. The `<KnownProxies>` block should contain `<string>10.20.27.121</string>`.
+
+```bash
+sudo docker compose exec -T jellyfin grep -A 3 '<KnownProxies' /config/config/network.xml
+```
+
+Once the saved entry is confirmed, restart Jellyfin so it applies the proxy setting. [Jellyfin known proxy restart](https://jellyfin.org/docs/general/post-install/networking/advanced/fail2ban/)
+
+```bash
+sudo docker compose restart jellyfin
+```
 
 ### Configure OIDC and activate the route
 

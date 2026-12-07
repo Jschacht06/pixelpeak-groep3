@@ -126,6 +126,10 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - On 2026-12-04, Arthur redeemed an invitation to register `pp-test-pending`. The directory showed all five test identities, listed `pp-test-pending` as an active External user, and showed it as a member of `pp-pending-players`. After enrollment, Authentik denied the External user access to its application dashboard. [IAM-03](testing/acceptance-tests.md#iam-03)
 - On 2026-12-05, the initial dummy-token attempt returned Not Found on a different flow slug. The initial expired and reused attempts were refused because the test account was still signed in. Arthur retried on `pixel-peak-enrollment` with a fresh signed-out session for each case. Authentik rejected the expired invitation at 12:34 CET, the consumed invite at 12:39 CET and the dummy token at 12:40 CET. Each showed “Ongeldige uitnodiging/uitnodiging niet gevonden” before registration. [IAM-04](testing/acceptance-tests.md#iam-04)
 
+### 11. Jellyfin browser setup
+
+- On 2026-12-05, Arthur played a 1080p H.264/AAC MP4 during private Jellyfin setup. The browser playback information showed **Direct Play**. The Jellyfin networking page showed `10.20.27.121` in **Bekende proxy's**. Applying the setting after restart and testing playback through Traefik with OIDC remain to be verified. [Jellyfin setup runbook](operations/installation-runbook.md#11-configure-jellyfin-for-authentik)
+
 ---
 
 ## Sources used
