@@ -8,12 +8,12 @@ One central matrix. Every test records: date and tester, preconditions and ident
 |---|---|---|---|---|---|
 | [PVE-01](#pve-01) | resource | the three VMs stay within CPU, RAM and disk budget | 1 | PASS | 2026-12-07 |
 | [SEC-01](#sec-01) | negative | Guest reaches no internal or management zone | 2 | not run | |
-| [SEC-02](#sec-02) | negative | Staff or playtester cannot reach a management interface | 2 | not run | |
+| [SEC-02](#sec-02) | negative | Staff or playtester cannot reach a management interface | 2 | PASS | 2026-12-08 |
 | [MGT-01](#mgt-01) | positive | an IT admin reaches the intended VM via SSH | 1 | PASS | 2026-11-30 |
 | [VPN-01](#vpn-01) | positive | media user reaches Jellyfin via Traefik over Tailscale and still has to pass Authentik | 2 | not run | |
 | [VPN-02](#vpn-02) | positive | playtester reaches the Tailscale node of game01 on TCP/25565 | 2 | PASS | 2026-11-30 |
 | [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | PASS | 2026-11-30 |
-| [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | not run | |
+| [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | PASS | 2026-12-08 |
 | [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
 | [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | PARTIAL | 2026-12-08 |
 | [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | PASS | 2026-12-04 |
@@ -81,13 +81,16 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### SEC-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
+- Date / tester: 2026-12-08 around 13:22 CET, Juha.
+- Preconditions / identity: Authentik account `pp-test-playtester` (External user in `pp-playtesters`) in a private window. For the dashboard check, the Windows laptop over Tailscale (`100.66.166.117`). This is an IT admin device, so it has more tailnet rights than a playtester.
+- Action: open `http://auth.pixelpeak.test/if/admin/` and sign in as `pp-test-playtester`. Run `Test-NetConnection 100.95.92.24 -Port 8080` against the Traefik dashboard port on edge01.
+- Expected: no access to the Authentik admin interface and no connection to the Traefik dashboard.
 - Actual:
-- Status:
-- Evidence:
+  - Authentik showed **Permission denied** with "Interface can only be accessed by internal users".
+  - TCP 8080 on edge01 returned `TcpTestSucceeded: False` via the Tailscale interface. The tailnet policy only opens TCP 80, 443 and 53 on edge01 for everyone, plus 22 for IT admins. The port is closed even from an IT admin device, so it is closed for staff and playtesters too.
+  - The lab side was already covered in [PRX-03](#prx-03).
+- Status: PASS.
+- Evidence: [denial for `pp-test-playtester` on the admin interface](<../../screenshots/Screenshot 2026-12-08 132123.png>). The PowerShell output is quoted above.
 - Issue:
 
 ### MGT-01
@@ -131,14 +134,21 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### VPN-04
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
+- Date / tester: 2026-12-08, 12:29 to 12:52 CET, Arthur on his Windows device, policy change by Juha.
+- Preconditions / identity: no separate playtester tailnet account exists, so around 12:28 CET Juha temporarily moved Arthur's tailnet login out of `group:it-admins` into `group:minecraft`, which matches the playtester policy. Juha stayed in `group:it-admins`. Arthur's Tailscale address is `100.82.20.122`.
+- Action: from Arthur's device, test TCP 22 on edge01, media01 and game01, `http://jellyfin.pixelpeak.test/health`, and TCP 25565 on game01. For the Authentik layer see [JEL-02](#jel-02).
+- Expected: the proxy and Minecraft are reachable. SSH to all three VMs is refused. Authentik denies Jellyfin.
 - Actual:
-- Status:
-- Evidence:
-- Issue:
+  - edge01 `100.95.92.24:22`: `TcpTestSucceeded: False` via the Tailscale interface.
+  - game01 `100.74.79.75:22`: `False` via Tailscale.
+  - media01 `100.117.86.0:22`: `False`. Windows sent this probe over Wi-Fi (source `10.195.250.4`), not Tailscale. The playtester policy grants nothing on `tag:media`, so the tailnet gives this client no path to media01.
+  - `http://jellyfin.pixelpeak.test/health`: `200`.
+  - game01 `100.74.79.75:25565`: `TcpTestSucceeded: True`.
+  - Authentik denied `pp-test-playtester` for Jellyfin ([JEL-02](#jel-02)).
+  - Ping to edge01 and game01 succeeded. Tailscale allows ICMP to a node once any port on it is allowed. This is not an extra opening.
+- Status: PASS.
+- Evidence: Arthur's PowerShell output (in the project chat). The policy screenshot shows `group:it-admins` with Juha only and `group:minecraft` with Juha and Arthur during the test.
+- Issue: none. Afterwards Juha restored Arthur to `group:it-admins` and Arthur's SSH to edge01 worked again (see the [tailscale-policy.md](../access/tailscale-policy.md) change log).
 
 ### DNS-01
 
@@ -161,8 +171,9 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Status: BLOCKED. A separate Tailscale request to Authentik is pending, along with deployment and verification of the Jellyfin, admin and protected map routes.
 - Retest 2026-12-08 / tester: Juha, Windows laptop over Tailscale, local Jellyfin admin.
 - Cause of the Jellyfin block: `edge01/traefik/jellyfin.yml` sat outside `edge01/traefik/dynamic/`, the only folder the Traefik file provider loads. It was moved into [dynamic/](../../edge01/traefik/dynamic/jellyfin.yml).
-- Actual / evidence: `curl.exe -s -o NUL -w "%{http_code}" http://jellyfin.pixelpeak.test/health` returned `200`. Playback at 11:14 through `jellyfin.pixelpeak.test` showed **Direct playing** in the session info. The Jellyfin activity log recorded the 11:13 login from `100.66.166.117`, the laptop's Tailscale address, while earlier sessions (2026-12-05 and 11:02 CET, both through the SSH tunnel via edge01) showed only `10.20.27.121` (edge01). In Chrome DevTools the Jellyfin `socket` request returned status `101` with type `websocket` and stayed open. Screenshots: activity log, playback info and DevTools WebSocket row with the API key redacted. [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
-- Status: PARTIAL. The Jellyfin route passes over Tailscale. Still open: a Tailscale request to Authentik, and the admin and map routes (phase 8).
+- Actual / evidence: `curl.exe -s -o NUL -w "%{http_code}" http://jellyfin.pixelpeak.test/health` returned `200`. Playback at 11:14 through `jellyfin.pixelpeak.test` showed **Direct playing** in the session info. The Jellyfin activity log recorded the 11:13 login from `100.66.166.117`, the laptop's Tailscale address, while earlier sessions (2026-12-05 and 11:02 CET, both through the SSH tunnel via edge01) showed only `10.20.27.121` (edge01). In Chrome DevTools the Jellyfin `socket` request returned status `101` with type `websocket` and stayed open. Screenshots: [activity log, client IP before and after](<../../screenshots/Screenshot 2026-12-08 111711.png>), [playback info "Direct playing"](<../../screenshots/Screenshot 2026-12-08 133643.png>) (captured again at 13:36 CET), [DevTools WebSocket `101` with the API key blacked out](<../../screenshots/Screenshot 2026-12-08 111952.png>). [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
+- Authentik over Tailscale, 2026-12-08 around 12:25 CET, Juha: `curl.exe -s -o NUL -w "%{http_code}" http://auth.pixelpeak.test/-/health/ready/` from the Windows client returned `200`. `Resolve-DnsName auth.pixelpeak.test -DnsOnly` returned `100.95.92.24` (edge01 Tailscale address, TTL 60), confirming the Tailscale path.
+- Status: PARTIAL. The Jellyfin and Authentik routes pass over Tailscale. Still open: the admin and map routes (phase 8).
 
 ### PRX-02
 
@@ -208,7 +219,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Expected: Authentik sends the user back to Jellyfin, the plugin provisions a non-admin account and the test file plays.
 - Actual: `pp-test-media` landed in Jellyfin and the Dashboard showed it playing `PixelPeak-Test` in Chrome. In the user profile, **Allow this user to manage the server** is unticked.
 - Status: PASS.
-- Evidence: screenshots of the login button, the playback session and the user permissions (filenames TODO,). [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
+- Evidence: [login page with **Sign in with Authentik**](<../../screenshots/Screenshot 2026-12-08 115907.png>), [Jellyfin user list](<../../screenshots/Screenshot 2026-12-08 121154.png>), [`pp-test-media` playing `PixelPeak-Test`](<../../screenshots/Screenshot 2026-12-08 120800.png>), [`pp-test-media` permissions, "manage the server" unticked](<../../screenshots/Screenshot 2026-12-08 120857.png>). [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
 - Issue: the first attempt failed with `HTTPS required` from the plugin's OIDC client; fixed by `DisableHttps` on the provider (see the dossier and [R-09](risk-register.md)).
 
 ### JEL-02
@@ -219,7 +230,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Expected: Authentik denies access to the `jellyfin` application and Jellyfin creates no account.
 - Actual: Authentik showed **Permission denied** for `pp-test-playtester`. Earlier, around 12:04, `akadmin` got the same denial ("Policy binding 'None' returned result 'False'"), so the Authentik admin is not automatically a media user either.
 - Status: PASS. Around 12:11 CET the Jellyfin user list showed only `pp-test-media` and `root`, so no account was created for `pp-test-playtester`.
-- Evidence: screenshot of the denial (filename TODO, Juha).
+- Evidence: [Authentik binding to `pp-media-users` only](<../../screenshots/Screenshot 2026-12-08 115404.png>), [denial for `pp-test-playtester`](<../../screenshots/Screenshot 2026-12-08 120937.png>), [Jellyfin user list with only `pp-test-media` and `root`](<../../screenshots/Screenshot 2026-12-08 121154.png>).
 - Issue:
 
 ### IAM-01
@@ -269,8 +280,10 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Action: log in as `pp-test-pending` through **Sign in with Authentik**.
 - Expected: no Jellyfin access and no Jellyfin account.
 - Actual: Authentik showed **Permission denied** with "Interface can only be accessed by internal users". This message comes from Authentik's user interface for External users, not from the `jellyfin` application binding, so the denial happened at that step.
-- Status: PASS for Jellyfin access. The Jellyfin user list showed only `pp-test-media` and `root`, so no account was created for `pp-test-pending`. Map, Minecraft and admin parts not run yet.
-- Evidence: screenshot of the denial (filename TODO, Juha).
+- Status: PASS for Jellyfin access. The Jellyfin user list showed only `pp-test-media` and `root`, so no account was created for `pp-test-pending`.
+- Minecraft part, 2026-12-08 around 13:24 CET, Juha: `whitelist.json` on game01 listed only the two approved playtester profiles and no profile for the pending user. A pending user also gets no tailnet invite, so they are outside `group:minecraft`, and the policy blocks TCP 25565 for such identities ([VPN-03](#vpn-03)). Both the network and the application layer refuse.
+- Status overall: PARTIAL. Jellyfin and Minecraft pass. The map and admin parts need forward auth (phase 8).
+- Evidence: [denial for `pp-test-pending`](<../../screenshots/Screenshot 2026-12-08 121034.png>), [Jellyfin user list](<../../screenshots/Screenshot 2026-12-08 121154.png>).
 - Issue:
 
 ### IAM-06

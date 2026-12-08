@@ -29,7 +29,6 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Free-address check in [ip-plan.md](docs/network/ip-plan.md) — Juha
 - [x] Measure CPU / RAM / disk on the Proxmox host → [resource-budget.md](docs/architecture/resource-budget.md) (`PVE-01`) — Juha
 - [x] Check [vm-inventory.md](proxmox/vm-inventory.md) matches the real VMs — Juha
-- [ ] Ask the lecturer about the Proxmox host address `10.20.27.4` being outside our block
 
 ## 2. Host security
 - [x] Personal non-root admin user with SSH key on every VM — Juha
@@ -57,14 +56,15 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Tailscale on all three VMs with tags `tag:edge`, `tag:media`, `tag:game` — Juha
 - [x] Policy: IT admins SSH, everyone → edge01 80/443/53, `group:minecraft` → game01 25565 ([tailscale-policy.md](docs/access/tailscale-policy.md)) — Juha
 - [x] Teammate joins the tailnet with their **own** account, added to `group:it-admins`
-- [ ] Decide who is tailnet admin and who is backup admin, note it in [tailscale-policy.md](docs/access/tailscale-policy.md)
+- [x] Decide who is tailnet admin and who is backup admin: Juha owner/admin, Arthur backup ([tailscale-policy.md](docs/access/tailscale-policy.md#tailnet-administration)) - Juha (2026-12-08)
 - [x] Test access as a playtester in `group:minecraft` and as a media-only user outside it — Arthur
 - [x] Deploy CoreDNS on edge01 with records for jellyfin, auth, admin, join, map and mc — Arthur
 - [x] Verify Tailscale split DNS for `pixelpeak.test` ([DNS-01](docs/testing/acceptance-tests.md#dns-01)) — Arthur
 - [x] Verify lab DNS for the five web names and Minecraft by querying `10.20.27.121` via NetBird with Tailscale disconnected — Arthur
 - [x] Playtester reaches game01:25565 (`VPN-02`) and media-only user cannot (`VPN-03`) — Arthur
-- [ ] Run the playtester SSH and web authorization checks (`VPN-04`)
-- [ ] Path analysis: direct / relay / DERP with `tailscale ping` + visibility table (week 7)
+- [x] Run the playtester SSH and web authorization checks (`VPN-04`): Arthur temporarily in `group:minecraft` - Arthur, Juha (2026-12-08)
+- [x] Put Arthur back in `group:it-admins` and log the temporary change in [tailscale-policy.md](docs/access/tailscale-policy.md) - Juha (2026-12-08)
+- [x] Path analysis: direct / relay / DERP with `tailscale ping` + visibility table (week 7): [vpn-path-analysis.md](docs/network/vpn-path-analysis.md) - Juha (2026-12-08)
 
 ## 5. Minecraft + world map (game01)
 - [x] Deploy Minecraft Java 26.3 via Compose with local EULA acceptance, max 5 players, 2 GB heap / 2.5 GB limit, online mode and whitelist enabled, and RCON disabled — Arthur
@@ -81,14 +81,15 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Verify that the NetBird lab client cannot reach the Traefik dashboard port (`PRX-03`) - Arthur
 - [x] Verify that the NetBird lab client cannot reach the Authentik or PostgreSQL backend port (`PRX-03`) - Arthur
 - [x] Start Jellyfin on media01 from the [runbook](docs/operations/installation-runbook.md#8-deploy-the-jellyfin-backend) and verify backend isolation (`PRX-02`) - Arthur
-- [ ] Add and verify the Traefik routes for jellyfin / admin / map and record a Tailscale request to the Authentik route (`PRX-01`)
+- [x] Record a Tailscale request to the Authentik route (`PRX-01`): `200` - Juha (2026-12-08)
+- [ ] Add and verify the Traefik routes for admin / map (`PRX-01`, phase 8)
 - [x] Verify Jellyfin browser playback reports Direct Play during private setup - Arthur
 - [x] Set Jellyfin Known Proxies to the edge01 lab address `10.20.27.121` - Arthur
 - [x] Restart Jellyfin to apply the known proxy setting, confirmed in `/config/config/network.xml` - Juha (2026-12-08)
 - [x] Move `edge01/traefik/jellyfin.yml` into `edge01/traefik/dynamic/` (Traefik only loads that folder), then retest `PRX-01`: `/health` returns 200 over Tailscale - Juha (2026-12-08)
 - [x] Verify Direct Play through Traefik and the real client IP in the Jellyfin activity log - Juha (2026-12-08)
 - [x] Verify WebSockets through Traefik (`/socket` returns 101) - Juha (2026-12-08)
-- [ ] Juha: add the filenames of the activity log and playback info screenshots to [PRX-01](docs/testing/acceptance-tests.md#prx-01)
+- [x] Add the evidence screenshots to `screenshots/` and link them in [acceptance-tests.md](docs/testing/acceptance-tests.md) (PRX-01, JEL-01, JEL-02, IAM-05, SEC-02; WebSocket API key blacked out) - Juha (2026-12-08)
 
 ## 7. Authentik (media01)
 - [x] Deploy the Authentik server, worker and private PostgreSQL network using the [runbook](docs/operations/installation-runbook.md#9-deploy-authentik) - Arthur
@@ -96,11 +97,12 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Create the five test users (pending, playtester, media, map, IT) - Arthur
 - [x] Verify that valid invitation enrollment adds the new user to `pp-pending-players` (`IAM-03`) - Arthur
 - [x] Verify that invalid, expired and reused invitations are refused (`IAM-04`) - Arthur
-- [ ] Pending user has no access anywhere (`IAM-05`)
+- [ ] Pending user has no access anywhere (`IAM-05`): Jellyfin and Minecraft verified 2026-12-08, map and admin after phase 8
 - [x] Jellyfin OIDC via SSO plugin, only `pp-media-users` (`JEL-01`, `JEL-02`) - Juha (2026-12-08)
 - [x] Confirm the Jellyfin user list has no `pp-test-playtester` or `pp-test-pending` account (`JEL-02`, `IAM-05`) - Juha (2026-12-08)
-- [ ] Break-glass local Jellyfin admin (password NOT in Git)
-- [ ] Lifecycle doc: invited → pending → approved → deactivated ([enrollment-lifecycle.md](docs/access/))
+- [x] Break-glass local Jellyfin admin (password NOT in Git): [break-glass.md](docs/access/break-glass.md) - Juha (2026-12-08)
+- [x] Lifecycle doc: invited → pending → approved → deactivated: [enrollment-lifecycle.md](docs/access/enrollment-lifecycle.md) - Juha (2026-12-08)
+- [ ] Test approval and offboarding of a test user (`IAM-06`)
 
 ## 8. Forward auth + MFA
 - [ ] Admin app (`media01/adminapp/app.py`) via forward auth, only `pp-it-admins` + TOTP (`IAM-01`)
