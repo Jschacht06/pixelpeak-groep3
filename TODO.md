@@ -14,11 +14,11 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
 | 6. Traefik, join page, Jellyfin | 🟡 Jellyfin route live via Traefik, Direct Play, real client IP and WebSockets verified, admin/map routes pending |
-| 7. Authentik, enrollment, OIDC | 🟡 Invitation enrollment and rejection tests passed, service access tests and OIDC pending |
+| 7. Authentik, enrollment, OIDC | 🟡 Enrollment, invitation rejection and Jellyfin OIDC (JEL-01/02) passed, break-glass and lifecycle docs pending |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik; Direct Play, known proxy (real client IP) and WebSockets verified. Next: Jellyfin OIDC._
+_Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik; Direct Play, known proxy (real client IP) and WebSockets verified. Jellyfin OIDC works: JEL-01 and JEL-02 passed, IAM-05 Jellyfin part passed. Next: break-glass doc, lifecycle doc, then phase 8 forward auth._
 
 ---
 
@@ -97,7 +97,8 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Verify that valid invitation enrollment adds the new user to `pp-pending-players` (`IAM-03`) - Arthur
 - [x] Verify that invalid, expired and reused invitations are refused (`IAM-04`) - Arthur
 - [ ] Pending user has no access anywhere (`IAM-05`)
-- [ ] Jellyfin OIDC via SSO plugin, only `pp-media-users` (`JEL-01`, `JEL-02`)
+- [x] Jellyfin OIDC via SSO plugin, only `pp-media-users` (`JEL-01`, `JEL-02`) - Juha (2026-12-08)
+- [x] Confirm the Jellyfin user list has no `pp-test-playtester` or `pp-test-pending` account (`JEL-02`, `IAM-05`) - Juha (2026-12-08)
 - [ ] Break-glass local Jellyfin admin (password NOT in Git)
 - [ ] Lifecycle doc: invited → pending → approved → deactivated ([enrollment-lifecycle.md](docs/access/))
 

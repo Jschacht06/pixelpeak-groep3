@@ -20,13 +20,13 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | PASS | 2026-12-04 |
 | [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | PASS | 2026-12-04 |
 | [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | PASS | 2026-12-04 |
-| [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | not run | |
-| [JEL-02](#jel-02) | negative | playtester without media group gets no Jellyfin access | 3 | not run | |
+| [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | PASS | 2026-12-08 |
+| [JEL-02](#jel-02) | negative | playtester without media group gets no Jellyfin access | 3 | PASS | 2026-12-08 |
 | [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | not run | |
 | [IAM-02](#iam-02) | negative | self-supplied identity header does not bypass forward auth | 3 | not run | |
 | [IAM-03](#iam-03) | enrollment | valid time-limited invitation creates an account in pp-pending-players | 3 | PASS | 2026-12-04 |
 | [IAM-04](#iam-04) | negative | invalid, expired or reused invitation is refused | 3 | PASS | 2026-12-05 |
-| [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | not run | |
+| [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | PARTIAL | 2026-12-08 |
 | [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | not run | |
 | [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | not run | |
 | [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | not run | |
@@ -202,24 +202,24 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### JEL-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-08 around 12:07 CET, Juha.
+- Preconditions / identity: `pp-test-media` (member of `pp-media-users`), Windows laptop over Tailscale, new private window signed out of Jellyfin and Authentik. Authentik application `jellyfin` with one group binding to `pp-media-users`. K0lin SSO-Auth `5.1.1.0` with provider `authentik`, admin roles empty and access to the test library only.
+- Action: open `http://jellyfin.pixelpeak.test`, click **Sign in with Authentik**, log in as `pp-test-media`, play `PixelPeak-Test`.
+- Expected: Authentik sends the user back to Jellyfin, the plugin provisions a non-admin account and the test file plays.
+- Actual: `pp-test-media` landed in Jellyfin and the Dashboard showed it playing `PixelPeak-Test` in Chrome. In the user profile, **Allow this user to manage the server** is unticked.
+- Status: PASS.
+- Evidence: screenshots of the login button, the playback session and the user permissions (filenames TODO,). [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
+- Issue: the first attempt failed with `HTTPS required` from the plugin's OIDC client; fixed by `DisableHttps` on the provider (see the dossier and [R-09](risk-register.md)).
 
 ### JEL-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
+- Date / tester: 2026-12-08 around 12:09 CET, Juha.
+- Preconditions / identity: `pp-test-playtester` (not in `pp-media-users`), new private window, same setup as [JEL-01](#jel-01).
+- Action: click **Sign in with Authentik** on the Jellyfin login page and log in as `pp-test-playtester`.
+- Expected: Authentik denies access to the `jellyfin` application and Jellyfin creates no account.
+- Actual: Authentik showed **Permission denied** for `pp-test-playtester`. Earlier, around 12:04, `akadmin` got the same denial ("Policy binding 'None' returned result 'False'"), so the Authentik admin is not automatically a media user either.
+- Status: PASS. Around 12:11 CET the Jellyfin user list showed only `pp-test-media` and `root`, so no account was created for `pp-test-playtester`.
+- Evidence: screenshot of the denial (filename TODO, Juha).
 - Issue:
 
 ### IAM-01
@@ -264,13 +264,13 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### IAM-05
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
+- Date / tester: 2026-12-08 around 12:10 CET, Juha (Jellyfin part only).
+- Preconditions / identity: `pp-test-pending` (External user in `pp-pending-players`), new private window, same Jellyfin setup as [JEL-01](#jel-01).
+- Action: log in as `pp-test-pending` through **Sign in with Authentik**.
+- Expected: no Jellyfin access and no Jellyfin account.
+- Actual: Authentik showed **Permission denied** with "Interface can only be accessed by internal users". This message comes from Authentik's user interface for External users, not from the `jellyfin` application binding, so the denial happened at that step.
+- Status: PASS for Jellyfin access. The Jellyfin user list showed only `pp-test-media` and `root`, so no account was created for `pp-test-pending`. Map, Minecraft and admin parts not run yet.
+- Evidence: screenshot of the denial (filename TODO, Juha).
 - Issue:
 
 ### IAM-06

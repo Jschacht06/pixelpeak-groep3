@@ -340,8 +340,22 @@ sudo docker compose restart jellyfin
 
 ### Configure OIDC and activate the route
 
-Chapter 11 §6.8 requires a lecturer-approved Jellyfin SSO/OIDC plugin release. Confirm the repository and version, compatibility with Jellyfin 12.4, and support for the lab's issuer URL before installing it. Use the plugin's documented client type, scopes and exact callback URI on `jellyfin.pixelpeak.test`. Keep any client secret out of Git and screenshots.
+Chapter 11 §6.8 requires a lecturer-approved Jellyfin SSO/OIDC plugin release. Confirm the repository and version, compatibility with Jellyfin 12.4, and support for the lab's issuer URL before installing it. We use the K0lin fork of SSO Authentication, version `5.1.1.0`: add the repository `https://raw.githubusercontent.com/k0lin/jellyfin-plugin-sso/manifest-release/manifest.json` under **Dashboard > Plugins > Repositories**, install it from the catalog, restart Jellyfin and check that the plugin shows **Active**. [K0lin jellyfin-plugin-sso](https://github.com/K0lin/jellyfin-plugin-sso) Use the plugin's documented client type, scopes and exact callback URI on `jellyfin.pixelpeak.test`. Keep any client secret out of Git and screenshots.
 
-Create the `Jellyfin` application in Authentik with slug `jellyfin` and bind `pp-media-users` as the group allowed to sign in. Use the authorization code flow and a strict redirect URI. Verify that the plugin provisions a non-admin Jellyfin account with access to the test library. [Authentik OAuth 2.0 provider](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/) and [application bindings](https://docs.goauthentik.io/add-secure-apps/applications/manage_apps/)
+Create the `Jellyfin` application in Authentik with slug `jellyfin` and bind `pp-media-users` as the group allowed to sign in. Use the authorization code flow and a strict redirect URI. Verify that the plugin provisions a non-admin Jellyfin account with access to the test library.
 
-The [Jellyfin route file](../../edge01/traefik/jellyfin.yml) sits outside Traefik's watched `dynamic/` directory. Once Jellyfin setup and the group-restricted OIDC configuration are ready, move the file into `edge01/traefik/dynamic/` in Git and deploy it to edge01. Then verify `jellyfin.pixelpeak.test` from lab and Tailscale clients. Check WebSocket connectivity and Direct Play through the proxy. Use `pp-test-media` for [JEL-01](../testing/acceptance-tests.md#jel-01), `pp-test-playtester` for [JEL-02](../testing/acceptance-tests.md#jel-02), and `pp-test-pending` for the Jellyfin portion of [IAM-05](../testing/acceptance-tests.md#iam-05). Start each sign-in test signed out of both Jellyfin and Authentik.
+In the plugin, add one provider named `authentik` (lowercase, it must match the end of the redirect URI `http://jellyfin.pixelpeak.test/sso/OID/redirect/authentik`) with endpoint `http://auth.pixelpeak.test/application/o/jellyfin/`, the client ID and secret, empty admin roles and only the test library. Because the lab uses plain HTTP, tick the HTTPS option on that provider and save it there. Otherwise the log shows `HTTPS required`. Check that exactly one provider block is stored and that it has `DisableHttps` set to `true` (see [R-09](../testing/risk-register.md)):
+
+```bash
+sudo docker compose exec -T jellyfin grep -n -iE "DisableHttps|OidEndpoint" /config/plugins/configurations/SSO-Auth.xml
+```
+
+Under **Dashboard > General**, put this in **Login disclaimer** and add `.disclaimerContainer { display: block; }` to **Custom CSS code**:
+
+```html
+<form action="http://jellyfin.pixelpeak.test/sso/OID/start/authentik"><button class="raised block emby-button button-submit">Sign in with Authentik</button></form>
+```
+
+[Authentik OAuth 2.0 provider](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/) and [application bindings](https://docs.goauthentik.io/add-secure-apps/applications/manage_apps/)
+
+The [Jellyfin route file](../../edge01/traefik/dynamic/jellyfin.yml) lives in Traefik's watched `dynamic/` directory. The planned order was to keep it outside `dynamic/` until Jellyfin setup and the group-restricted OIDC configuration were ready. On 2026-12-08 the route was activated before OIDC so the proxy tests could run first. Until OIDC works, only the local break-glass administrator can log in, so create no other local users. For a rebuild, follow the planned order: move the file into `edge01/traefik/dynamic/` in Git and deploy it to edge01 after OIDC is configured. Then verify `jellyfin.pixelpeak.test` from lab and Tailscale clients. Check WebSocket connectivity and Direct Play through the proxy. Use `pp-test-media` for [JEL-01](../testing/acceptance-tests.md#jel-01), `pp-test-playtester` for [JEL-02](../testing/acceptance-tests.md#jel-02), and `pp-test-pending` for the Jellyfin portion of [IAM-05](../testing/acceptance-tests.md#iam-05). Start each sign-in test signed out of both Jellyfin and Authentik.
