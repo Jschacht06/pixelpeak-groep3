@@ -19,7 +19,7 @@ Redeeming the invitation creates an active External user in `pp-pending-players`
 | Tailscale | not invited |
 | Authentik | External user, no application bindings; Jellyfin denied ([IAM-05](../testing/acceptance-tests.md#iam-05)) |
 | Minecraft | not on the whitelist |
-| Map, admin app | not in `pp-map-viewers` or `pp-it-admins` (forward auth, phase 8) |
+| Map, admin app | not in `pp-map-viewers` or `pp-it-admins`; denied by forward auth ([IAM-05](../testing/acceptance-tests.md#iam-05)) |
 
 ## 3. Approved
 
@@ -29,7 +29,7 @@ An IT admin decides which role the person gets and changes only the matching sys
 |---|---|---|---|
 | Media user | move from `pp-pending-players` to `pp-media-users` | invite, no extra group | Jellyfin account is created at first SSO login ([JEL-01](../testing/acceptance-tests.md#jel-01)) |
 | Playtester | move to `pp-playtesters` | invite and add to `group:minecraft` | add the Java profile to the whitelist ([runbook §5](../operations/installation-runbook.md#manage-the-minecraft-whitelist)) |
-| Map viewer | move to `pp-map-viewers` | invite, no extra group | none (forward auth, phase 8) |
+| Map viewer | move to `pp-map-viewers` | invite, no extra group | none, forward auth checks the group ([MAP-01](../testing/acceptance-tests.md#map-01)) |
 
 Remove the user from `pp-pending-players` in the same step. Group membership is what grants access: a user outside `pp-media-users` gets no Jellyfin access ([JEL-02](../testing/acceptance-tests.md#jel-02)).
 
@@ -46,5 +46,4 @@ When someone leaves or misbehaves, an IT admin does all of the following on the 
 
 ## Tests
 
-- Done: [IAM-03](../testing/acceptance-tests.md#iam-03), [IAM-04](../testing/acceptance-tests.md#iam-04), [JEL-01](../testing/acceptance-tests.md#jel-01), [JEL-02](../testing/acceptance-tests.md#jel-02), Jellyfin part of [IAM-05](../testing/acceptance-tests.md#iam-05).
-- Still to test: [IAM-06](../testing/acceptance-tests.md#iam-06). Approve a test user and offboard them again, and check that only the intended group, Tailscale and whitelist rights changed.
+- Done: [IAM-06](../testing/acceptance-tests.md#iam-06) (approval as map viewer and offboarding of `pp-test-pending`, 2026-12-08), [IAM-03](../testing/acceptance-tests.md#iam-03), [IAM-04](../testing/acceptance-tests.md#iam-04), [JEL-01](../testing/acceptance-tests.md#jel-01), [JEL-02](../testing/acceptance-tests.md#jel-02), [IAM-05](../testing/acceptance-tests.md#iam-05), [IAM-01](../testing/acceptance-tests.md#iam-01), [MAP-01](../testing/acceptance-tests.md#map-01), [MAP-02](../testing/acceptance-tests.md#map-02).

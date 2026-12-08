@@ -142,6 +142,19 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 - Around 12:07 CET, `pp-test-media` signed in through Authentik in a private window, played `PixelPeak-Test`, and its Jellyfin account cannot manage the server. [JEL-01](testing/acceptance-tests.md#jel-01)
 - Around 12:09 CET, `pp-test-playtester` got **Permission denied**. [JEL-02](testing/acceptance-tests.md#jel-02) Around 12:10 CET, `pp-test-pending` was denied with "Interface can only be accessed by internal users". [IAM-05](testing/acceptance-tests.md#iam-05) Around 12:11 CET the Jellyfin user list showed only `pp-test-media` and `root`, so neither denied user got an account.
 
+### 13. Forward auth, MFA and fail-closed
+
+- On 2026-12-08, added the [admin app](../media01/adminapp/app.py) to [media01/compose.yml](../media01/compose.yml) (read-only, unprivileged, port `8080` on the lab address only) and the Traefik files [forward-auth.yml](../edge01/traefik/dynamic/forward-auth.yml), [admin.yml](../edge01/traefik/dynamic/admin.yml) and [map.yml](../edge01/traefik/dynamic/map.yml). Each protected router strips client-supplied `X-Authentik-*` headers before forward auth to the Authentik embedded outpost, and a second router per host passes the outpost callback. The files were first kept in a `staged/` folder outside `dynamic/` and moved in once Authentik was ready. [Runbook §12](operations/installation-runbook.md#12-protect-the-admin-app-and-map-with-forward-auth)
+- The TOTP step-up flow `pixelpeak-admin-step-up` comes from a [blueprint](../media01/authentik/blueprints/pixelpeak-admin-step-up.yaml) based on the Chapter 10 course blueprint. The first check showed no flow: the worker had no `/blueprints/custom` mount yet because the containers were not recreated after the Compose change. `sudo docker compose up -d` fixed it (`.env` is only readable by root).
+- In Authentik: proxy providers `adminapp` (authorization flow `pixelpeak-admin-step-up`, binding `pp-it-admins`) and `map` (implicit consent, binding `pp-map-viewers`), both in forward-auth single-application mode and assigned to the embedded outpost. `pp-test-it` enrolled a TOTP device. - Juha
+- Results, around 14:55–15:13 CET over Tailscale:
+  - `pp-test-it` needed password and TOTP and then saw the admin page with its own identity headers; `pp-test-map` was denied. [IAM-01](testing/acceptance-tests.md#iam-01)
+  - `pp-test-map` saw the map; `pp-test-media` was denied. [MAP-01](testing/acceptance-tests.md#map-01), [MAP-02](testing/acceptance-tests.md#map-02)
+  - Spoofed `X-Authentik-*` headers without a session got `302` to the Authentik login on both hosts. [IAM-02](testing/acceptance-tests.md#iam-02), completing [MAP-03](testing/acceptance-tests.md#map-03)
+  - `pp-test-pending` was denied on admin and map. [IAM-05](testing/acceptance-tests.md#iam-05) now passes for all services.
+  - All five web hosts route through Traefik. [PRX-01](testing/acceptance-tests.md#prx-01)
+  - With the Authentik server stopped: admin and map `500`, join `200`, and the Jellyfin SSO button ended on "Error processing request". After restart Authentik was ready again (`200`). [FAIL-01](testing/acceptance-tests.md#fail-01)
+
 ---
 
 ## Sources used

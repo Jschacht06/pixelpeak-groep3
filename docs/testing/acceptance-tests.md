@@ -15,23 +15,23 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | PASS | 2026-11-30 |
 | [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | PASS | 2026-12-08 |
 | [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
-| [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | PARTIAL | 2026-12-08 |
+| [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | PASS | 2026-12-08 |
 | [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | PASS | 2026-12-04 |
 | [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | PASS | 2026-12-04 |
 | [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | PASS | 2026-12-04 |
 | [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | PASS | 2026-12-04 |
 | [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | PASS | 2026-12-08 |
 | [JEL-02](#jel-02) | negative | playtester without media group gets no Jellyfin access | 3 | PASS | 2026-12-08 |
-| [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | not run | |
-| [IAM-02](#iam-02) | negative | self-supplied identity header does not bypass forward auth | 3 | not run | |
+| [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | PASS | 2026-12-08 |
+| [IAM-02](#iam-02) | negative | self-supplied identity header does not bypass forward auth | 3 | PASS | 2026-12-08 |
 | [IAM-03](#iam-03) | enrollment | valid time-limited invitation creates an account in pp-pending-players | 3 | PASS | 2026-12-04 |
 | [IAM-04](#iam-04) | negative | invalid, expired or reused invitation is refused | 3 | PASS | 2026-12-05 |
-| [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | PARTIAL | 2026-12-08 |
-| [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | not run | |
-| [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | not run | |
-| [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | not run | |
-| [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | BLOCKED | 2026-12-04 |
-| [FAIL-01](#fail-01) | outage | new Jellyfin login, admin app and map fail safe when IdP/outpost is down; join page stays up | 3 | not run | |
+| [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | PASS | 2026-12-08 |
+| [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | PASS | 2026-12-08 |
+| [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | PASS | 2026-12-08 |
+| [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | PASS | 2026-12-08 |
+| [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | PASS | 2026-12-08 |
+| [FAIL-01](#fail-01) | outage | new Jellyfin login, admin app and map fail safe when IdP/outpost is down; join page stays up | 3 | PASS | 2026-12-08 |
 | [MC-01](#mc-01) | positive | allowed and whitelisted playtester can join Minecraft | 2 | PASS | 2026-11-30 |
 | [MC-02](#mc-02) | negative | non-allowed external user cannot reach Minecraft via Tailscale and RCON is unreachable | 2 | PASS | 2026-11-30 |
 
@@ -173,7 +173,8 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Cause of the Jellyfin block: `edge01/traefik/jellyfin.yml` sat outside `edge01/traefik/dynamic/`, the only folder the Traefik file provider loads. It was moved into [dynamic/](../../edge01/traefik/dynamic/jellyfin.yml).
 - Actual / evidence: `curl.exe -s -o NUL -w "%{http_code}" http://jellyfin.pixelpeak.test/health` returned `200`. Playback at 11:14 through `jellyfin.pixelpeak.test` showed **Direct playing** in the session info. The Jellyfin activity log recorded the 11:13 login from `100.66.166.117`, the laptop's Tailscale address, while earlier sessions (2026-12-05 and 11:02 CET, both through the SSH tunnel via edge01) showed only `10.20.27.121` (edge01). In Chrome DevTools the Jellyfin `socket` request returned status `101` with type `websocket` and stayed open. Screenshots: [activity log, client IP before and after](<../../screenshots/Screenshot 2026-12-08 111711.png>), [playback info "Direct playing"](<../../screenshots/Screenshot 2026-12-08 133643.png>) (captured again at 13:36 CET), [DevTools WebSocket `101` with the API key blacked out](<../../screenshots/Screenshot 2026-12-08 111952.png>). [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
 - Authentik over Tailscale, 2026-12-08 around 12:25 CET, Juha: `curl.exe -s -o NUL -w "%{http_code}" http://auth.pixelpeak.test/-/health/ready/` from the Windows client returned `200`. `Resolve-DnsName auth.pixelpeak.test -DnsOnly` returned `100.95.92.24` (edge01 Tailscale address, TTL 60), confirming the Tailscale path.
-- Status: PARTIAL. The Jellyfin and Authentik routes pass over Tailscale. Still open: the admin and map routes (phase 8).
+- Admin and map routes, 2026-12-08 around 15:00 CET, Juha over Tailscale: `admin.pixelpeak.test` and `map.pixelpeak.test` sent an unauthenticated browser to Authentik and, after login, reached the admin app on media01 and the map on game01. See [IAM-01](#iam-01) and [MAP-01](#map-01).
+- Status: PASS. All five web hosts route through Traefik to the intended service.
 
 ### PRX-02
 
@@ -235,25 +236,25 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### IAM-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
+- Date / tester: 2026-12-08 around 14:55 CET, Juha, Windows laptop over Tailscale.
+- Preconditions / identity: `admin.pixelpeak.test` route with `strip-identity-headers` and `authentik-forward-auth`. Authentik proxy provider `adminapp` (forward auth, single application) with authorization flow `pixelpeak-admin-step-up` and binding `pp-it-admins`. `pp-test-it` (in `pp-it-admins`) has an enrolled TOTP device. `pp-test-map` is not in `pp-it-admins`. Each user in a new private window.
+- Action: open `http://admin.pixelpeak.test` and log in as each user.
+- Expected: `pp-test-it` gets a TOTP prompt after the password and then the admin page. `pp-test-map` is denied.
+- Actual: without a session Traefik sent the browser to Authentik ("Log in to continue to adminapp"). `pp-test-it` was asked for a TOTP code after the password and then saw the admin page with `X-Authentik-Username: pp-test-it`, `X-Authentik-Groups: pp-it-admins`, `X-Authentik-Meta-App: adminapp` and `X-Forwarded-Host: admin.pixelpeak.test`. Around 15:00 CET `pp-test-map` was denied after login.
+- Status: PASS.
+- Evidence: admin page for `pp-test-it` (screenshot in the project chat, still to add to `screenshots/`).
 - Issue:
 
 ### IAM-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-08 around 15:04 CET, Juha, Windows laptop over Tailscale.
+- Preconditions / identity: admin and map routes protected as in [IAM-01](#iam-01) and [MAP-01](#map-01). No Authentik session (plain `curl.exe`, no cookies).
+- Action: `curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" -H "X-Authentik-Username: pp-test-it" -H "X-Authentik-Groups: pp-it-admins" http://admin.pixelpeak.test/`, and the same for `http://map.pixelpeak.test/` with `pp-test-map` and `pp-map-viewers`.
+- Expected: no access to the backend; Authentik redirects to login. The self-supplied headers do not bypass forward auth.
+- Actual: both requests returned `302` to `http://auth.pixelpeak.test/application/o/authorize/` with the outpost callback on the requested host as redirect URI. Neither backend was reached.
+- Status: PASS.
+- Evidence: PowerShell output in the project chat (client ID and state values left out here).
+- Issue: none. Defence in depth: `strip-identity-headers` removes client-supplied `X-Authentik-*` headers before forward auth ([forward-auth.yml](../../edge01/traefik/dynamic/forward-auth.yml)), and `DOCKER-USER` lets only edge01 reach the backends ([PRX-03](#prx-03), [MAP-03](#map-03)).
 
 ### IAM-03
 
@@ -282,40 +283,41 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Actual: Authentik showed **Permission denied** with "Interface can only be accessed by internal users". This message comes from Authentik's user interface for External users, not from the `jellyfin` application binding, so the denial happened at that step.
 - Status: PASS for Jellyfin access. The Jellyfin user list showed only `pp-test-media` and `root`, so no account was created for `pp-test-pending`.
 - Minecraft part, 2026-12-08 around 13:24 CET, Juha: `whitelist.json` on game01 listed only the two approved playtester profiles and no profile for the pending user. A pending user also gets no tailnet invite, so they are outside `group:minecraft`, and the policy blocks TCP 25565 for such identities ([VPN-03](#vpn-03)). Both the network and the application layer refuse.
-- Status overall: PARTIAL. Jellyfin and Minecraft pass. The map and admin parts need forward auth (phase 8).
+- Map and admin part, 2026-12-08 around 15:06 CET, Juha over Tailscale: `pp-test-pending` opened `http://map.pixelpeak.test` and `http://admin.pixelpeak.test` in a new private window and was denied on both after login. The user is in neither `pp-map-viewers` nor `pp-it-admins` ([MAP-02](#map-02), [IAM-01](#iam-01)).
+- Status overall: PASS. A pending user gets no Jellyfin, Minecraft, map or admin access.
 - Evidence: [denial for `pp-test-pending`](<../../screenshots/Screenshot 2026-12-08 121034.png>), [Jellyfin user list](<../../screenshots/Screenshot 2026-12-08 121154.png>).
 - Issue:
 
 ### IAM-06
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
+- Date / tester: 2026-12-08 around 15:30–15:55 CET, Juha, Windows laptop over Tailscale.
+- Preconditions / identity: `pp-test-pending` (External user, only in `pp-pending-players`). Steps from [enrollment-lifecycle.md](../access/enrollment-lifecycle.md), role **Map viewer**. Each check in a new private window.
+- Action: approve: add the user to `pp-map-viewers` and remove it from `pp-pending-players`, then open the map, admin app and Jellyfin. Offboard: deactivate the user in Authentik, remove it from `pp-map-viewers` and end its sessions, then refresh the open map window and try a new login. Finally reactivate the user and put it back in `pp-pending-players` only.
+- Expected: after approval only the map works; admin and Jellyfin stay denied. After offboarding the existing session no longer gives access to the map. Tailscale and the whitelist do not change for a map viewer.
+- Actual: after approval the map was shown and admin and Jellyfin were still denied. Forward auth works for External users. After the user was deactivated, refreshing the open map window ended on the Authentik login page instead of the map, so the existing session no longer gave access.
+- Status: PASS. Resetting the user to `pp-pending-players` only is still to confirm (see TODO §7).
 - Evidence:
-- Issue:
+- Issue: the Tailscale side of approval and offboarding (adding and removing `group:minecraft`) was exercised with Arthur's move and restore in [VPN-04](#vpn-04).
 
 ### MAP-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
+- Date / tester: 2026-12-08 around 15:00 CET, Juha, Windows laptop over Tailscale.
+- Preconditions / identity: `map.pixelpeak.test` route with `strip-identity-headers` and `authentik-forward-auth`. Authentik proxy provider `map` (forward auth, single application) with binding `pp-map-viewers`. `pp-test-map` is in `pp-map-viewers`. New private window.
+- Action: open `http://map.pixelpeak.test` and log in as `pp-test-map`.
+- Expected: after login the generated map from game01 is shown.
+- Actual: the map was shown after login.
+- Status: PASS.
 - Evidence:
 - Issue:
 
 ### MAP-02
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
+- Date / tester: 2026-12-08 around 15:00 CET, Juha, Windows laptop over Tailscale.
+- Preconditions / identity: same route and provider as [MAP-01](#map-01). `pp-test-media` is not in `pp-map-viewers`. New private window.
+- Action: open `http://map.pixelpeak.test` and log in as `pp-test-media`.
+- Expected: Authentik denies access and the map is not shown.
+- Actual: access was denied after login.
+- Status: PASS.
 - Evidence:
 - Issue:
 
@@ -327,16 +329,19 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Expected: edge01 reaches the PNG. The two other sources time out. A spoofed identity header cannot grant access through the protected route.
 - Actual / evidence: the request from edge01 succeeded and the request from media01 timed out. The laptop request timed out after 4010 ms (`curl` exit code 28). [World map deployment log](../process-dossier.md#6-static-world-map) and [NetBird test log](../process-dossier.md#7-traefik-and-join-page)
 - Status: BLOCKED for the full test. The direct backend checks passed. The spoofed identity-header check requires the protected route through Traefik and Authentik.
+- Retest 2026-12-08 around 15:04 CET, Juha over Tailscale: a request to `map.pixelpeak.test` with self-supplied `X-Authentik-Username: pp-test-map` and `X-Authentik-Groups: pp-map-viewers` and no session returned `302` to the Authentik login. See [IAM-02](#iam-02).
+- Status: PASS. The backend is reachable only from edge01, and a supplied identity header grants no access.
 
 ### FAIL-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
+- Date / tester: 2026-12-08 around 15:10 CET, Juha, Windows laptop over Tailscale.
+- Preconditions / identity: admin and map routes protected by forward auth ([IAM-01](#iam-01), [MAP-01](#map-01)). The Authentik server on media01 was stopped for the test. Plain `curl.exe` requests without a session.
+- Action: `curl.exe -s -o NUL -w "%{http_code}" http://admin.pixelpeak.test/`, the same for `map.pixelpeak.test` and `join.pixelpeak.test`. In a private window, click **Sign in with Authentik** on `jellyfin.pixelpeak.test`.
+- Expected: admin and map fail closed (no backend content), a new Jellyfin SSO login fails, the join page stays up.
+- Actual: admin `500`, map `500`, join `200`. Traefik's forward auth could not reach the outpost and refused the request instead of passing it to the backend. The join route has no forward auth and kept working. The Jellyfin SSO button loaded for a while and then showed Jellyfin's "Error processing request" page, so no session was created.
+- Recovery: after restarting the Authentik server, `curl.exe -s -o NUL -w "%{http_code}" http://auth.pixelpeak.test/-/health/ready/` returned `200`.
+- Status: PASS.
+- Evidence: PowerShell output in the project chat.
 - Issue:
 
 ### MC-01

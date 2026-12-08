@@ -11,14 +11,14 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 1. VMs and network | ✅ done |
 | 2. Host security (SSH, firewall) | ✅ done |
 | 3. Docker | ✅ done |
-| 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
-| 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
-| 6. Traefik, join page, Jellyfin | 🟡 Jellyfin route live via Traefik, Direct Play, real client IP and WebSockets verified, admin/map routes pending |
-| 7. Authentik, enrollment, OIDC | 🟡 Enrollment, invitation rejection and Jellyfin OIDC (JEL-01/02) passed, break-glass and lifecycle docs pending |
-| 8. Forward auth, MFA, fail-closed | ⬜ not started |
+| 4. Tailscale policy + Split DNS | ✅ done (path analysis 2026-12-08) |
+| 5. Minecraft + world map | ✅ done (map access tests 2026-12-08) |
+| 6. Traefik, join page, Jellyfin | ✅ done (all five routes, PRX-01 2026-12-08) |
+| 7. Authentik, enrollment, OIDC | ✅ done (IAM-06 2026-12-08; test user reset to confirm) |
+| 8. Forward auth, MFA, fail-closed | ✅ done (2026-12-08) |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik; Direct Play, known proxy (real client IP) and WebSockets verified. Jellyfin OIDC works: JEL-01 and JEL-02 passed, IAM-05 Jellyfin part passed. Next: break-glass doc, lifecycle doc, then phase 8 forward auth._
+_Updated 2026-12-08: phase 8 done. Admin app and map behind Authentik forward auth, admin with TOTP step-up; IAM-01, IAM-02, IAM-05, MAP-01/02/03, PRX-01 and FAIL-01 passed. Next: phase 9 (full test matrix check incl. SEC-01, VPN-01, incident report, dossier and reflection, final diagram, repo secret check, tags, defense prep)._
 
 ---
 
@@ -73,7 +73,7 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Generate a static world map and serve it at `10.20.27.123:8082` with a 256 MB web container limit — Arthur
 - [x] Fetch the PNG from edge01 and confirm the direct request from media01 times out ([MAP-03](docs/testing/acceptance-tests.md#map-03)) — Arthur
 - [x] Confirm a direct request to the map backend from the NetBird lab client times out (`MAP-03`, `PRX-03`) - Arthur
-- [ ] Complete `MAP-03` with the spoofed identity-header check once the protected route is available
+- [x] Complete `MAP-03` with the spoofed identity-header check once the protected route is available - Juha (2026-12-08)
 
 ## 6. Traefik + web services
 - [x] Deploy Traefik on edge01 and verify the lab and Tailscale join page routes - Arthur
@@ -82,7 +82,7 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Verify that the NetBird lab client cannot reach the Authentik or PostgreSQL backend port (`PRX-03`) - Arthur
 - [x] Start Jellyfin on media01 from the [runbook](docs/operations/installation-runbook.md#8-deploy-the-jellyfin-backend) and verify backend isolation (`PRX-02`) - Arthur
 - [x] Record a Tailscale request to the Authentik route (`PRX-01`): `200` - Juha (2026-12-08)
-- [ ] Add and verify the Traefik routes for admin / map (`PRX-01`, phase 8)
+- [x] Add and verify the Traefik routes for admin / map (`PRX-01`, phase 8) - Juha (2026-12-08)
 - [x] Verify Jellyfin browser playback reports Direct Play during private setup - Arthur
 - [x] Set Jellyfin Known Proxies to the edge01 lab address `10.20.27.121` - Arthur
 - [x] Restart Jellyfin to apply the known proxy setting, confirmed in `/config/config/network.xml` - Juha (2026-12-08)
@@ -97,18 +97,19 @@ _Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik
 - [x] Create the five test users (pending, playtester, media, map, IT) - Arthur
 - [x] Verify that valid invitation enrollment adds the new user to `pp-pending-players` (`IAM-03`) - Arthur
 - [x] Verify that invalid, expired and reused invitations are refused (`IAM-04`) - Arthur
-- [ ] Pending user has no access anywhere (`IAM-05`): Jellyfin and Minecraft verified 2026-12-08, map and admin after phase 8
+- [x] Pending user has no access anywhere (`IAM-05`): Jellyfin, Minecraft, map and admin verified - Juha (2026-12-08)
 - [x] Jellyfin OIDC via SSO plugin, only `pp-media-users` (`JEL-01`, `JEL-02`) - Juha (2026-12-08)
 - [x] Confirm the Jellyfin user list has no `pp-test-playtester` or `pp-test-pending` account (`JEL-02`, `IAM-05`) - Juha (2026-12-08)
 - [x] Break-glass local Jellyfin admin (password NOT in Git): [break-glass.md](docs/access/break-glass.md) - Juha (2026-12-08)
 - [x] Lifecycle doc: invited → pending → approved → deactivated: [enrollment-lifecycle.md](docs/access/enrollment-lifecycle.md) - Juha (2026-12-08)
-- [ ] Test approval and offboarding of a test user (`IAM-06`)
+- [x] Test approval and offboarding of a test user (`IAM-06`) - Juha (2026-12-08)
+- [ ] Confirm `pp-test-pending` is active again and only in `pp-pending-players` after `IAM-06`
 
 ## 8. Forward auth + MFA
-- [ ] Admin app (`media01/adminapp/app.py`) via forward auth, only `pp-it-admins` + TOTP (`IAM-01`)
-- [ ] Map via forward auth, only `pp-map-viewers` (`MAP-01`, `MAP-02`)
-- [ ] Header spoofing test (`IAM-02`)
-- [ ] Authentik down → protected routes closed, join page still up (`FAIL-01`)
+- [x] Admin app (`media01/adminapp/app.py`) via forward auth, only `pp-it-admins` + TOTP (`IAM-01`) - Juha (2026-12-08)
+- [x] Map via forward auth, only `pp-map-viewers` (`MAP-01`, `MAP-02`) - Juha (2026-12-08)
+- [x] Header spoofing test (`IAM-02`, also completes `MAP-03`) - Juha (2026-12-08)
+- [x] Authentik down → protected routes closed, join page still up (`FAIL-01`) - Juha (2026-12-08)
 
 ## 9. Finish
 - [ ] All tests in [acceptance-tests.md](docs/testing/acceptance-tests.md) filled in with date, tester, result, evidence
