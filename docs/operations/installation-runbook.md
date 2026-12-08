@@ -134,7 +134,7 @@ sudo docker compose ps
 
 From `edge01`, run `curl -fsSI http://10.20.27.123:8082/map.png`. Expect HTTP `200` and `Content-Type: image/png`. From `media01`, run `curl --connect-timeout 3 -I http://10.20.27.123:8082/map.png`. Expect a timeout. The map is served only on the lab address of `game01`, with edge01 allowed by both the firewall and Nginx. Record the backend reachability evidence for [MAP-03](../testing/acceptance-tests.md#map-03).
 
-Add the `map.pixelpeak.test` Traefik route once Authentik forward auth is ready for `pp-map-viewers`. Use that route to test group access, header spoofing and fail-closed behavior. [MAP-01](../testing/acceptance-tests.md#map-01) and [MAP-02](../testing/acceptance-tests.md#map-02)
+Add the `map.pixelpeak.test` Traefik route once Authentik forward auth is ready for `pp-map-viewers` (added on 2026-12-08, see [§12](#12-protect-the-admin-app-and-map-with-forward-auth)). Use that route to test group access, header spoofing and fail-closed behavior. [MAP-01](../testing/acceptance-tests.md#map-01) and [MAP-02](../testing/acceptance-tests.md#map-02)
 
 ## 7. Deploy Traefik and the public join page
 
@@ -359,3 +359,51 @@ Under **Dashboard > General**, put this in **Login disclaimer** and add `.discla
 [Authentik OAuth 2.0 provider](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/) and [application bindings](https://docs.goauthentik.io/add-secure-apps/applications/manage_apps/)
 
 The [Jellyfin route file](../../edge01/traefik/dynamic/jellyfin.yml) lives in Traefik's watched `dynamic/` directory. The planned order was to keep it outside `dynamic/` until Jellyfin setup and the group-restricted OIDC configuration were ready. On 2026-12-08 the route was activated before OIDC so the proxy tests could run first. Until OIDC works, only the local break-glass administrator can log in, so create no other local users. For a rebuild, follow the planned order: move the file into `edge01/traefik/dynamic/` in Git and deploy it to edge01 after OIDC is configured. Then verify `jellyfin.pixelpeak.test` from lab and Tailscale clients. Check WebSocket connectivity and Direct Play through the proxy. Use `pp-test-media` for [JEL-01](../testing/acceptance-tests.md#jel-01), `pp-test-playtester` for [JEL-02](../testing/acceptance-tests.md#jel-02), and `pp-test-pending` for the Jellyfin portion of [IAM-05](../testing/acceptance-tests.md#iam-05). Start each sign-in test signed out of both Jellyfin and Authentik.
+
+## 12. Protect the admin app and map with forward auth
+
+The admin app and the world map have no login of their own. Traefik asks the Authentik embedded outpost on `media01` before every request. The [forward-auth file](../../edge01/traefik/dynamic/forward-auth.yml) defines the middlewares, and the [admin](../../edge01/traefik/dynamic/admin.yml) and [map](../../edge01/traefik/dynamic/map.yml) route files use them. [Authentik forward auth with Traefik](https://docs.goauthentik.io/add-secure-apps/providers/proxy/server_traefik/)
+
+### Start the admin app
+
+The [admin app](../../media01/adminapp/app.py) shows the identity headers it receives. It runs from [media01/compose.yml](../../media01/compose.yml) as an unprivileged, read-only container on `10.20.27.122:8080`. `DOCKER-USER` lets only edge01 reach it.
+
+```bash
+cd /opt/pixelpeak-groep3/media01
+sudo docker compose up -d --wait adminapp
+```
+
+From `edge01`, run `curl -fsS http://10.20.27.122:8080/healthz` and expect `ok`.
+
+### Import the TOTP step-up flow
+
+The [step-up blueprint](../../media01/authentik/blueprints/pixelpeak-admin-step-up.yaml) is based on the Chapter 10 course blueprint. It creates the authorization flow `pixelpeak-admin-step-up`, which asks for a TOTP code on every authorization (`last_auth_threshold: seconds=0`) and denies users without a TOTP device. The [Authentik Compose file](../../media01/authentik/compose.yml) mounts `media01/authentik/blueprints` read-only at `/blueprints/custom` in the server and worker. After changing the mount, recreate the containers with `sudo docker compose up -d` in `media01/authentik` and check:
+
+```bash
+sudo docker exec pixelpeak-authentik-worker-1 ls /blueprints/custom
+```
+
+Check that **Customization > Blueprints** shows the blueprint as successful and that **Flows and Stages > Flows** lists `pixelpeak-admin-step-up`. If the worker does not pick it up, import the file under **Flows > Import**. [Authentik blueprints](https://docs.goauthentik.io/customize/blueprints/)
+
+### Create the proxy providers
+
+Create both with **Applications > Create with provider**, provider type **Proxy Provider**, mode **Forward auth (single application)**:
+
+| Application | External host | Authorization flow | Binding |
+|---|---|---|---|
+| `adminapp` | `http://admin.pixelpeak.test` | `pixelpeak-admin-step-up` | `pp-it-admins` |
+| `map` | `http://map.pixelpeak.test` | `default-provider-authorization-implicit-consent` | `pp-map-viewers` |
+
+Both use the default authentication flow. After the wizard, open the provider and check the authorization flow, because the review page does not show it. Check that each application has exactly one group binding.
+
+Under **Applications > Outposts**, edit the **authentik Embedded Outpost** and move both applications to **Selected Applications**. Keep `authentik_host: http://auth.pixelpeak.test` in its configuration. Without the outpost assignment, forward auth fails for these hosts.
+
+`pp-test-it` must enroll a TOTP device before testing: sign in at `http://auth.pixelpeak.test` and use **Settings > MFA Devices > Enroll > TOTP Device**. Keep QR codes, seeds and recovery codes out of Git and screenshots. Check the clocks first (see [§9](#9-deploy-authentik)).
+
+### Activate the routes
+
+The route files live in `edge01/traefik/dynamic/`, so `git pull` on edge01 activates them without a restart. Move `forward-auth.yml`, `admin.yml` and `map.yml` together: the routes refer to the middlewares and the `authentik-outpost` service in `forward-auth.yml`, and to `browser-headers` in [join.yml](../../edge01/traefik/dynamic/join.yml).
+
+Each protected router runs `strip-identity-headers` before `authentik-forward-auth`. The strip middleware removes any `X-Authentik-*` header a client sends itself. Forward auth only overwrites the headers the outpost returns, so without the strip step a spoofed header could reach the backend. [IAM-02](../testing/acceptance-tests.md#iam-02) A second router per host sends `/outpost.goauthentik.io/` to the outpost without forward auth, so the login callback can complete.
+
+Test [IAM-01](../testing/acceptance-tests.md#iam-01) with `pp-test-it`, [MAP-01](../testing/acceptance-tests.md#map-01) and [MAP-02](../testing/acceptance-tests.md#map-02) with `pp-test-map` and another test user, then [IAM-02](../testing/acceptance-tests.md#iam-02) and [FAIL-01](../testing/acceptance-tests.md#fail-01). Start each test signed out of Authentik.
