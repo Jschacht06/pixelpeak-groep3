@@ -20,6 +20,8 @@ x-authentik: &authentik
     AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS: 10.20.27.121/32
   volumes:
     - authentik-data:/data
+    # PixelPeak blueprints (admin step-up flow); the worker applies them automatically.
+    - ./blueprints:/blueprints/custom:ro
   networks:
     - default
     - database

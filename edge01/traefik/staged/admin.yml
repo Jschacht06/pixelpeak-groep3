@@ -1,0 +1,31 @@
+# Staged: not loaded by Traefik until moved into ../dynamic/ (phase 8).
+# Admin app on media01, only pp-it-admins with TOTP (IAM-01, IAM-02).
+http:
+  routers:
+    admin:
+      rule: "Host(`admin.pixelpeak.test`)"
+      entryPoints:
+        - lab
+        - tailnet
+      middlewares:
+        - browser-headers
+        - strip-identity-headers
+        - authentik-forward-auth
+      service: admin
+
+    # Login callback of the embedded outpost: must reach Authentik without forward auth.
+    admin-outpost:
+      rule: "Host(`admin.pixelpeak.test`) && PathPrefix(`/outpost.goauthentik.io/`)"
+      priority: 100
+      entryPoints:
+        - lab
+        - tailnet
+      middlewares:
+        - browser-headers
+      service: authentik-outpost
+
+  services:
+    admin:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.122:8080"

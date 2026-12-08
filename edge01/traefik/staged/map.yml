@@ -1,0 +1,31 @@
+# Staged: not loaded by Traefik until moved into ../dynamic/ (phase 8).
+# Static world map on game01, only pp-map-viewers (MAP-01, MAP-02, MAP-03).
+http:
+  routers:
+    map:
+      rule: "Host(`map.pixelpeak.test`)"
+      entryPoints:
+        - lab
+        - tailnet
+      middlewares:
+        - browser-headers
+        - strip-identity-headers
+        - authentik-forward-auth
+      service: world-map
+
+    # Login callback of the embedded outpost: must reach Authentik without forward auth.
+    map-outpost:
+      rule: "Host(`map.pixelpeak.test`) && PathPrefix(`/outpost.goauthentik.io/`)"
+      priority: 100
+      entryPoints:
+        - lab
+        - tailnet
+      middlewares:
+        - browser-headers
+      service: authentik-outpost
+
+  services:
+    world-map:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.123:8082"

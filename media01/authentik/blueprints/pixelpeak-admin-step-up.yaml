@@ -1,0 +1,32 @@
+# Authorization flow for the admin app: every authorization asks for a TOTP code
+# (IAM-01). Users without a TOTP device are denied. Contains no secrets.
+# Based on the course blueprint bluepeak-admin-step-up.yaml (Ch10).
+version: 1
+metadata:
+  name: PixelPeak - Admin step-up authorization flow
+entries:
+  - id: pixelpeak-admin-step-up-flow
+    model: authentik_flows.flow
+    identifiers:
+      slug: pixelpeak-admin-step-up
+    attrs:
+      name: PixelPeak Admin step-up
+      title: Extra verificatie voor %(app)s
+      designation: authorization
+      authentication: require_authenticated
+
+  - id: pixelpeak-admin-totp-validation
+    model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    identifiers:
+      name: pixelpeak-admin-totp-validation
+    attrs:
+      device_classes:
+        - totp
+      not_configured_action: deny
+      last_auth_threshold: seconds=0
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf pixelpeak-admin-step-up-flow
+      stage: !KeyOf pixelpeak-admin-totp-validation
+      order: 10

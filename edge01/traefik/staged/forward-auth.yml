@@ -1,0 +1,45 @@
+# Staged: not loaded by Traefik until moved into ../dynamic/ (phase 8).
+# Forward auth through the Authentik embedded outpost on media01.
+http:
+  middlewares:
+    # Remove any identity headers a client sends itself (IAM-02).
+    # Traefik deletes a request header whose custom value is empty.
+    # Must run before authentik-forward-auth: forwardAuth only sets the headers
+    # the outpost returns, so a header it does not return would otherwise pass through.
+    strip-identity-headers:
+      headers:
+        customRequestHeaders:
+          X-Authentik-Username: ""
+          X-Authentik-Groups: ""
+          X-Authentik-Email: ""
+          X-Authentik-Name: ""
+          X-Authentik-Uid: ""
+          X-Authentik-Jwt: ""
+          X-Authentik-Meta-Jwks: ""
+          X-Authentik-Meta-Outpost: ""
+          X-Authentik-Meta-Provider: ""
+          X-Authentik-Meta-App: ""
+          X-Authentik-Meta-Version: ""
+
+    authentik-forward-auth:
+      forwardAuth:
+        address: "http://10.20.27.122:9000/outpost.goauthentik.io/auth/traefik"
+        trustForwardHeader: true
+        authResponseHeaders:
+          - X-Authentik-Username
+          - X-Authentik-Groups
+          - X-Authentik-Email
+          - X-Authentik-Name
+          - X-Authentik-Uid
+          - X-Authentik-Jwt
+          - X-Authentik-Meta-Jwks
+          - X-Authentik-Meta-Outpost
+          - X-Authentik-Meta-Provider
+          - X-Authentik-Meta-App
+          - X-Authentik-Meta-Version
+
+  services:
+    authentik-outpost:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.122:9000"

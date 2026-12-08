@@ -28,6 +28,29 @@ services:
       - jellyfin-cache:/cache
       - ./media:/media:ro
 
+  # Header-inspection admin app. Reached only through Traefik with forward auth
+  # (DOCKER-USER lets only edge01 connect from the lab network).
+  adminapp:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    read_only: true
+    user: "65534:65534"
+    environment:
+      APP_TITLE: PixelPeak admin
+      APP_AUDIENCE: IT-beheerders met MFA
+      APP_SENSITIVITY: Kritiek
+    command: ["python", "/app/app.py"]
+    ports:
+      - "10.20.27.122:8080:8080/tcp"
+    volumes:
+      - ./adminapp/app.py:/app/app.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
 volumes:
   jellyfin-config:
   jellyfin-cache:
