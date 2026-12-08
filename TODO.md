@@ -13,12 +13,12 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 3. Docker | ✅ done |
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
-| 6. Traefik, join page, Jellyfin | 🟡 Jellyfin Direct Play verified privately, known proxy applied, Jellyfin route not loaded yet (outside `dynamic/`), Traefik playback test pending |
+| 6. Traefik, join page, Jellyfin | 🟡 Jellyfin route live via Traefik, Direct Play, real client IP and WebSockets verified, admin/map routes pending |
 | 7. Authentik, enrollment, OIDC | 🟡 Invitation enrollment and rejection tests passed, service access tests and OIDC pending |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-08: Jellyfin library /media and known proxy confirmed after restart. Next: move Jellyfin route into dynamic/, then PRX-01 and playback through Traefik._
+_Updated 2026-12-08: Jellyfin route moved into dynamic/ and live through Traefik; Direct Play, known proxy (real client IP) and WebSockets verified. Next: Jellyfin OIDC._
 
 ---
 
@@ -85,8 +85,10 @@ _Updated 2026-12-08: Jellyfin library /media and known proxy confirmed after res
 - [x] Verify Jellyfin browser playback reports Direct Play during private setup - Arthur
 - [x] Set Jellyfin Known Proxies to the edge01 lab address `10.20.27.121` - Arthur
 - [x] Restart Jellyfin to apply the known proxy setting, confirmed in `/config/config/network.xml` - Juha (2026-12-08)
-- [ ] Move `edge01/traefik/jellyfin.yml` into `edge01/traefik/dynamic/` (Traefik only loads that folder), then retest `PRX-01`
-- [ ] Verify WebSockets and Direct Play through Traefik
+- [x] Move `edge01/traefik/jellyfin.yml` into `edge01/traefik/dynamic/` (Traefik only loads that folder), then retest `PRX-01`: `/health` returns 200 over Tailscale - Juha (2026-12-08)
+- [x] Verify Direct Play through Traefik and the real client IP in the Jellyfin activity log - Juha (2026-12-08)
+- [x] Verify WebSockets through Traefik (`/socket` returns 101) - Juha (2026-12-08)
+- [ ] Juha: add the filenames of the activity log and playback info screenshots to [PRX-01](docs/testing/acceptance-tests.md#prx-01)
 
 ## 7. Authentik (media01)
 - [x] Deploy the Authentik server, worker and private PostgreSQL network using the [runbook](docs/operations/installation-runbook.md#9-deploy-authentik) - Arthur

@@ -1,6 +1,6 @@
 # Acceptance tests
 
-One central matrix. Every test records: date and tester, preconditions and identity used, action, expected result, actual result, status (`PASS` / `FAIL` / `BLOCKED`), short redacted evidence, issue link on deviation. A screenshot without this context is not evidence.
+One central matrix. Every test records: date and tester, preconditions and identity used, action, expected result, actual result, status (`PASS` / `FAIL` / `BLOCKED` / `PARTIAL`; `PARTIAL` = part of the test passed, the rest depends on a later phase), short redacted evidence, issue link on deviation. A screenshot without this context is not evidence.
 
 ## Summary
 
@@ -15,7 +15,7 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | PASS | 2026-11-30 |
 | [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | not run | |
 | [DNS-01](#dns-01) | positive | Jellyfin, map and Minecraft resolve correctly via Split DNS | 2 | PASS | 2026-11-30 |
-| [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | BLOCKED | 2026-12-04 |
+| [PRX-01](#prx-01) | positive | Traefik routes Jellyfin, Authentik, admin, join and map correctly | 3 | PARTIAL | 2026-12-08 |
 | [PRX-02](#prx-02) | negative | Jellyfin port 8096 not directly reachable for end users | 3 | PASS | 2026-12-04 |
 | [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | PASS | 2026-12-04 |
 | [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | PASS | 2026-12-04 |
@@ -159,6 +159,10 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Expected: all five web hosts route through Traefik to the intended service.
 - Actual / evidence: `join.pixelpeak.test` returned HTTP `200` on both access paths. The Authentik readiness request returned HTTP `200` with `X-Powered-By: authentik` on the lab route, and Arthur opened the admin dashboard through `auth.pixelpeak.test`. [Authentik deployment log](../process-dossier.md#9-authentik-deployment-and-groups)
 - Status: BLOCKED. A separate Tailscale request to Authentik is pending, along with deployment and verification of the Jellyfin, admin and protected map routes.
+- Retest 2026-12-08 / tester: Juha, Windows laptop over Tailscale, local Jellyfin admin.
+- Cause of the Jellyfin block: `edge01/traefik/jellyfin.yml` sat outside `edge01/traefik/dynamic/`, the only folder the Traefik file provider loads. It was moved into [dynamic/](../../edge01/traefik/dynamic/jellyfin.yml).
+- Actual / evidence: `curl.exe -s -o NUL -w "%{http_code}" http://jellyfin.pixelpeak.test/health` returned `200`. Playback at 11:14 through `jellyfin.pixelpeak.test` showed **Direct playing** in the session info. The Jellyfin activity log recorded the 11:13 login from `100.66.166.117`, the laptop's Tailscale address, while earlier sessions (2026-12-05 and 11:02 CET, both through the SSH tunnel via edge01) showed only `10.20.27.121` (edge01). In Chrome DevTools the Jellyfin `socket` request returned status `101` with type `websocket` and stayed open. Screenshots: activity log, playback info and DevTools WebSocket row with the API key redacted. [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
+- Status: PARTIAL. The Jellyfin route passes over Tailscale. Still open: a Tailscale request to Authentik, and the admin and map routes (phase 8).
 
 ### PRX-02
 
