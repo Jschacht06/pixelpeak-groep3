@@ -13,12 +13,12 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 3. Docker | ✅ done |
 | 4. Tailscale policy + Split DNS | 🟡 Split DNS and Minecraft access verified, VPN path analysis pending |
 | 5. Minecraft + world map | 🟡 Minecraft and static map backend running, map access tests pending |
-| 6. Traefik, join page, Jellyfin | 🟡 Jellyfin Direct Play verified privately, Traefik playback test pending |
+| 6. Traefik, join page, Jellyfin | 🟡 Jellyfin Direct Play verified privately, known proxy applied, Jellyfin route not loaded yet (outside `dynamic/`), Traefik playback test pending |
 | 7. Authentik, enrollment, OIDC | 🟡 Invitation enrollment and rejection tests passed, service access tests and OIDC pending |
 | 8. Forward auth, MFA, fail-closed | ⬜ not started |
 | 9. Tests, incident report, dossier, defense | ⬜ not started |
 
-_Updated 2026-12-07 by Juha. Phases 1 to 3 closed: Proxmox checks, PVE-01, BASE-04 (failed, fixed with AllowGroups). Next: VPN-04, path analysis, Jellyfin library._
+_Updated 2026-12-08: Jellyfin library /media and known proxy confirmed after restart. Next: move Jellyfin route into dynamic/, then PRX-01 and playback through Traefik._
 
 ---
 
@@ -84,7 +84,9 @@ _Updated 2026-12-07 by Juha. Phases 1 to 3 closed: Proxmox checks, PVE-01, BASE-
 - [ ] Add and verify the Traefik routes for jellyfin / admin / map and record a Tailscale request to the Authentik route (`PRX-01`)
 - [x] Verify Jellyfin browser playback reports Direct Play during private setup - Arthur
 - [x] Set Jellyfin Known Proxies to the edge01 lab address `10.20.27.121` - Arthur
-- [ ] Restart Jellyfin to apply the known proxy setting, then verify WebSockets and Direct Play through Traefik
+- [x] Restart Jellyfin to apply the known proxy setting, confirmed in `/config/config/network.xml` - Juha (2026-12-08)
+- [ ] Move `edge01/traefik/jellyfin.yml` into `edge01/traefik/dynamic/` (Traefik only loads that folder), then retest `PRX-01`
+- [ ] Verify WebSockets and Direct Play through Traefik
 
 ## 7. Authentik (media01)
 - [x] Deploy the Authentik server, worker and private PostgreSQL network using the [runbook](docs/operations/installation-runbook.md#9-deploy-authentik) - Arthur

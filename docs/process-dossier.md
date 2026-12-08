@@ -129,6 +129,7 @@ How this environment was built, in order. Each entry: what we did, why, how we c
 ### 11. Jellyfin browser setup
 
 - On 2026-12-05, Arthur played a 1080p H.264/AAC MP4 during private Jellyfin setup. The browser playback information showed **Direct Play**. The Jellyfin networking page showed `10.20.27.121` in **Bekende proxy's**. Applying the setting after restart and testing playback through Traefik with OIDC remain to be verified. [Jellyfin setup runbook](operations/installation-runbook.md#11-configure-jellyfin-for-authentik)
+- On 2026-12-08, Juha confirmed the library "Muziekvideo's" points to `/media` and that `/config/config/network.xml` lists `10.20.27.121` under `KnownProxies`. A restart of `media01-jellyfin-1` applied the setting. The known proxy lets Jellyfin log the real client IP instead of edge01's. The cause of the [PRX-01](testing/acceptance-tests.md#prx-01) block was also found: `edge01/traefik/jellyfin.yml` sits outside `edge01/traefik/dynamic/`, the only folder Traefik loads, so the Jellyfin route was never active.
 
 ---
 
