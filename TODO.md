@@ -14,11 +14,11 @@ One shared list so we always know where we are. Tick a box (`[ ]` → `[x]`) whe
 | 4. Tailscale policy + Split DNS | ✅ done (path analysis 2026-12-08) |
 | 5. Minecraft + world map | ✅ done (map access tests 2026-12-08) |
 | 6. Traefik, join page, Jellyfin | ✅ done (all five routes, PRX-01 2026-12-08) |
-| 7. Authentik, enrollment, OIDC | ✅ done (IAM-06 2026-12-08; test user reset to confirm) |
+| 7. Authentik, enrollment, OIDC | ✅ done (IAM-06 2026-12-08; pending account reset verified 2026-12-10) |
 | 8. Forward auth, MFA, fail-closed | ✅ done (2026-12-08) |
-| 9. Tests, incident report, dossier, defense | ⬜ not started |
+| 9. Tests, incident report, dossier, defense | 🟡 in progress (VPN-01 and SEC-01 recorded) |
 
-_Updated 2026-12-08: phase 8 done. Admin app and map behind Authentik forward auth, admin with TOTP step-up; IAM-01, IAM-02, IAM-05, MAP-01/02/03, PRX-01 and FAIL-01 passed. Next: phase 9 (full test matrix check incl. SEC-01, VPN-01, incident report, dossier and reflection, final diagram, repo secret check, tags, defense prep)._
+_Updated 2026-12-10: VPN-01, SEC-01, the IAM-06 follow-ups and both map role checks are recorded. The Jellyfin retest confirmed fresh SSO sign-in and playback for the media user. Authentik logged both outcomes of the group check. The Jellyfin discovery incident report is filed._
 
 ---
 
@@ -103,7 +103,7 @@ _Updated 2026-12-08: phase 8 done. Admin app and map behind Authentik forward au
 - [x] Break-glass local Jellyfin admin (password NOT in Git): [break-glass.md](docs/access/break-glass.md) - Juha (2026-12-08)
 - [x] Lifecycle doc: invited → pending → approved → deactivated: [enrollment-lifecycle.md](docs/access/enrollment-lifecycle.md) - Juha (2026-12-08)
 - [x] Test approval and offboarding of a test user (`IAM-06`) - Juha (2026-12-08)
-- [ ] Confirm `pp-test-pending` is active again and only in `pp-pending-players` after `IAM-06`
+- [x] Confirm `pp-test-pending` is active again and only in `pp-pending-players` after `IAM-06`. The account was already in the expected state. - Arthur (2026-12-10)
 
 ## 8. Forward auth + MFA
 - [x] Admin app (`media01/adminapp/app.py`) via forward auth, only `pp-it-admins` + TOTP (`IAM-01`) - Juha (2026-12-08)
@@ -112,11 +112,21 @@ _Updated 2026-12-08: phase 8 done. Admin app and map behind Authentik forward au
 - [x] Authentik down → protected routes closed, join page still up (`FAIL-01`) - Juha (2026-12-08)
 
 ## 9. Finish
+- [x] Record `VPN-01`: Jellyfin health, Authentik sign-in and playback over Tailscale - Arthur (2026-12-10)
+- [x] Record `SEC-01`: public join page reachable, direct backend and dashboard probes fail, SSH times out - Arthur (2026-12-10)
+- [x] Record what happens to an existing Jellyfin session during an Authentik outage ([FAIL-01](docs/testing/acceptance-tests.md#fail-01)) - Arthur (2026-12-10)
+- [x] Check existing Jellyfin sessions and fresh SSO sign-ins after deactivating the media test account ([Jellyfin deactivation check](docs/testing/acceptance-tests.md#jellyfin-deactivation-check)) - Arthur (2026-12-10)
+- [x] Verify that disabling the test user in Jellyfin ends the existing viewer session on refresh ([Jellyfin deactivation check](docs/testing/acceptance-tests.md#jellyfin-deactivation-check)) - Arthur (2026-12-10)
+- [x] Verify that Minecraft whitelist removal kicks the connected player and blocks rejoining until the profile is restored ([IAM-06 follow-up](docs/testing/acceptance-tests.md#minecraft-whitelist-removal-and-restoration)) - Arthur (2026-12-10)
+- [x] Record the map viewer result and confirm a playtester-only account is denied the world map ([MAP-01](docs/testing/acceptance-tests.md#map-01), [MAP-02](docs/testing/acceptance-tests.md#map-02)) - Arthur (2026-12-10)
+- [x] Record Authentik audit evidence for successful sign-ins, application authorizations and an admin user update ([audit evidence](docs/testing/acceptance-tests.md#authentik-audit-evidence)) - Arthur (2026-12-10)
+- [x] Record the playtester's failed Jellyfin group evaluation in Authentik Events ([audit evidence](docs/testing/acceptance-tests.md#authentik-audit-evidence)) - Arthur (2026-12-10)
+- [x] Verify fresh Jellyfin sign-in and playback as `pp-test-media` with both the enforced and dry-run group bindings active ([JEL-01](docs/testing/acceptance-tests.md#jel-01)) - Arthur (2026-12-10)
 - [ ] All tests in [acceptance-tests.md](docs/testing/acceptance-tests.md) filled in with date, tester, result, evidence
-- [ ] Incident report (one real problem, multiple layers) → `docs/operations/incident-report.md`
+- [x] Incident report covering Jellyfin SSO discovery across DNS, Traefik, Authentik and the Jellyfin plugin ([incident report](docs/operations/incident-report.md))
 - [ ] Installation runbook (full rebuild guide) → [installation-runbook.md](docs/operations/installation-runbook.md) — Juha, from own notes
 - [ ] Process dossier complete + reflection ([process-dossier.md](docs/process-dossier.md))
-- [ ] Final architecture diagram in [overview.md](docs/architecture/overview.md)
+- [x] Final architecture diagram in [overview.md](docs/architecture/overview.md)
 - [ ] Contribution + reflection per person ([contributions.md](docs/team/contributions.md))
 - [ ] Risk register up to date ([risk-register.md](docs/testing/risk-register.md))
 - [ ] Repo check: no passwords, tokens, invite links, e-mails or media files in Git

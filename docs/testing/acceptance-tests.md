@@ -7,10 +7,10 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | ID | Type | Test | Part | Status | Last run |
 |---|---|---|---|---|---|
 | [PVE-01](#pve-01) | resource | the three VMs stay within CPU, RAM and disk budget | 1 | PASS | 2026-12-07 |
-| [SEC-01](#sec-01) | negative | Guest reaches no internal or management zone | 2 | not run | |
+| [SEC-01](#sec-01) | negative | Guest reaches no internal or management zone | 2 | PASS | 2026-12-10 |
 | [SEC-02](#sec-02) | negative | Staff or playtester cannot reach a management interface | 2 | PASS | 2026-12-08 |
 | [MGT-01](#mgt-01) | positive | an IT admin reaches the intended VM via SSH | 1 | PASS | 2026-11-30 |
-| [VPN-01](#vpn-01) | positive | media user reaches Jellyfin via Traefik over Tailscale and still has to pass Authentik | 2 | not run | |
+| [VPN-01](#vpn-01) | positive | media user reaches Jellyfin via Traefik over Tailscale and still has to pass Authentik | 2 | PASS | 2026-12-10 |
 | [VPN-02](#vpn-02) | positive | playtester reaches the Tailscale node of game01 on TCP/25565 | 2 | PASS | 2026-11-30 |
 | [VPN-03](#vpn-03) | negative | media-only user does not reach Minecraft | 2 | PASS | 2026-11-30 |
 | [VPN-04](#vpn-04) | layered | playtester reaches the proxy but Authentik denies Jellyfin; SSH refuses without valid account and key | 2 | PASS | 2026-12-08 |
@@ -20,20 +20,38 @@ One central matrix. Every test records: date and tester, preconditions and ident
 | [PRX-03](#prx-03) | negative | database, join and map backend ports and Traefik dashboard not broadly reachable | 3 | PASS | 2026-12-04 |
 | [WEB-01](#web-01) | positive | join page reachable without login from the lab side and via Tailscale | 3 | PASS | 2026-12-04 |
 | [WEB-02](#web-02) | segmentation | join page runs on media01 and only edge01 reaches its backend port | 3 | PASS | 2026-12-04 |
-| [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | PASS | 2026-12-08 |
+| [JEL-01](#jel-01) | positive | allowed user logs in via OIDC and plays a test file | 3 | PASS | 2026-12-10 |
 | [JEL-02](#jel-02) | negative | playtester without media group gets no Jellyfin access | 3 | PASS | 2026-12-08 |
 | [IAM-01](#iam-01) | MFA | admin app requires IT group and TOTP | 3 | PASS | 2026-12-08 |
 | [IAM-02](#iam-02) | negative | self-supplied identity header does not bypass forward auth | 3 | PASS | 2026-12-08 |
 | [IAM-03](#iam-03) | enrollment | valid time-limited invitation creates an account in pp-pending-players | 3 | PASS | 2026-12-04 |
 | [IAM-04](#iam-04) | negative | invalid, expired or reused invitation is refused | 3 | PASS | 2026-12-05 |
 | [IAM-05](#iam-05) | least privilege | pending account gets no Jellyfin, map, Minecraft or admin rights | 3 | PASS | 2026-12-08 |
-| [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | PASS | 2026-12-08 |
-| [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | PASS | 2026-12-08 |
-| [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | PASS | 2026-12-08 |
+| [IAM-06](#iam-06) | lifecycle | approval and offboarding change only the intended group, VPN and whitelist rights | 3 | PASS | 2026-12-10 |
+| [MAP-01](#map-01) | positive | member of pp-map-viewers sees the generated map on game01 via Traefik | 3 | PASS | 2026-12-10 |
+| [MAP-02](#map-02) | negative | logged-in user without pp-map-viewers is denied | 3 | PASS | 2026-12-10 |
 | [MAP-03](#map-03) | segmentation | map backend on game01 not directly reachable and trusts no supplied identity header | 3 | PASS | 2026-12-08 |
-| [FAIL-01](#fail-01) | outage | new Jellyfin login, admin app and map fail safe when IdP/outpost is down; join page stays up | 3 | PASS | 2026-12-08 |
+| [FAIL-01](#fail-01) | outage | new Jellyfin sign-in and protected routes fail closed, join page stays up, and existing Jellyfin playback is checked | 3 | PASS | 2026-12-10 |
 | [MC-01](#mc-01) | positive | allowed and whitelisted playtester can join Minecraft | 2 | PASS | 2026-11-30 |
 | [MC-02](#mc-02) | negative | non-allowed external user cannot reach Minecraft via Tailscale and RCON is unreachable | 2 | PASS | 2026-11-30 |
+
+## Authentik audit evidence
+
+Arthur reviewed **Events > Logs** on 2026-12-10. Times are as displayed in the browser. The entries are individual observations.
+
+| Time | Event | Actor | App or result |
+|---|---|---|---|
+| 18:33:24 | `model_updated` | `akadmin` | Updated the Authentik user record with display name `media`. The displayed details identify the user record and action. |
+| 18:45:31 | `authorize_application` | `pp-test-media` | Jellyfin application authorized. [JEL-01](#jel-01) |
+| 18:50:19 | `login` | `pp-test-media` | Successful password sign-in on the Jellyfin SSO flow. |
+| 19:58:41 | `login` | `pp-test-map` | Successful password sign-in on the map flow. |
+| 19:58:41 | `authorize_application` | `pp-test-map` | Map application authorized. [MAP-01](#map-01) |
+| 20:19:54 | `login` | `pp-test-playtester` | Successful password sign-in. The event context identifies the map as the requested application. |
+| 20:28:08 | `policy_execution` (dry-run) | `pp-test-playtester` | Jellyfin evaluation of the direct `User media` binding returned `passing: false`. |
+| 20:33:30 | `policy_execution` (dry-run) | `pp-test-playtester` | Jellyfin evaluated the `pp-media-users` group binding at order 1 and returned `passing: false`. |
+| 20:37:33 | `policy_execution` (dry-run) | `pp-test-media` | The same Jellyfin group binding returned `passing: true`. [JEL-01](#jel-01) |
+
+**Audit verification: PASS.** Authentik logged successful sign-ins, application authorizations, an admin user update and the playtester's failed Jellyfin group check. The original, enforced `pp-media-users` binding controls access. The second binding records the same membership check in dry-run mode. [JEL-02](#jel-02) records the browser denial.
 
 ## Pre-checks (part 1, not in the mandatory list but proof a layer is ready)
 
@@ -70,14 +88,13 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### SEC-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-10, Arthur.
+- Preconditions / identity: Windows lab-side client targeting the lab VM addresses. The SSH attempts used `guest` with public-key authentication disabled. The source interface is unrecorded in the command output.
+- Action: request the public join page through `edge01` at `10.20.27.121` with `curl.exe --resolve`. Run `Test-NetConnection` for the direct backend and Traefik dashboard ports. Attempt SSH to each VM on its lab IP.
+- Expected: the public join page returns HTTP `200`. Direct backend and dashboard connections fail, and the guest gets no SSH shell.
+- Actual: the join page returned HTTP `200`. `Test-NetConnection` returned `False` for `media01` TCP `8080`, `8081`, `8096`, `9000` and `5432`, `game01` TCP `8082`, and `edge01` TCP `8080`. All three SSH attempts to TCP `22` timed out.
+- Status: PASS for the recorded lab-side probes.
+- Evidence: Windows output shows `HTTP 200`, seven TCP connection failures, and `Connection timed out` for SSH to `10.20.27.121`, `.122` and `.123`.
 
 ### SEC-02
 
@@ -105,14 +122,13 @@ One central matrix. Every test records: date and tester, preconditions and ident
 
 ### VPN-01
 
-- Date / tester:
-- Preconditions / identity:
-- Action:
-- Expected:
-- Actual:
-- Status:
-- Evidence:
-- Issue:
+- Date / tester: 2026-12-10, Arthur.
+- Preconditions / identity: Windows laptop using the PixelPeak tailnet only. Jellyfin and Authentik sign-in tested as `pp-test-media` in `pp-media-users`.
+- Action: request `http://jellyfin.pixelpeak.test/health` with `curl.exe`, printing the HTTP status and peer IP. Open Jellyfin, choose **Sign in with Authentik**, and play the test video after signing in.
+- Expected: Traefik on the `edge01` tailnet address `100.95.92.24` serves the Jellyfin health endpoint. Jellyfin redirects sign-in to Authentik and the allowed media user can play the test video.
+- Actual: the first probe returned HTTP `502` from peer `100.95.92.24` while `media01` was stopped. After the VM started, `/health` returned HTTP `200`. Arthur signed in through Authentik as `pp-test-media` and played the test video over Tailscale.
+- Status: PASS after the VM was started.
+- Evidence: `curl.exe` output and Arthur's browser playback result. [JEL-01](#jel-01) records the earlier OIDC playback test.
 
 ### VPN-02
 
@@ -219,9 +235,10 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Action: open `http://jellyfin.pixelpeak.test`, click **Sign in with Authentik**, log in as `pp-test-media`, play `PixelPeak-Test`.
 - Expected: Authentik sends the user back to Jellyfin, the plugin provisions a non-admin account and the test file plays.
 - Actual: `pp-test-media` landed in Jellyfin and the Dashboard showed it playing `PixelPeak-Test` in Chrome. In the user profile, **Allow this user to manage the server** is unticked.
+- Retest, 2026-12-10, Arthur: with the enforced and dry-run group bindings active, `pp-test-media` signed in from a fresh private session and played the test video. The [audit event](#authentik-audit-evidence) recorded `passing: true` at 20:37:33.
 - Status: PASS.
 - Evidence: [login page with **Sign in with Authentik**](<../../screenshots/Screenshot 2026-12-08 115907.png>), [Jellyfin user list](<../../screenshots/Screenshot 2026-12-08 121154.png>), [`pp-test-media` playing `PixelPeak-Test`](<../../screenshots/Screenshot 2026-12-08 120800.png>), [`pp-test-media` permissions, "manage the server" unticked](<../../screenshots/Screenshot 2026-12-08 120857.png>). [Process dossier](../process-dossier.md#11-jellyfin-browser-setup)
-- Issue: the first attempt failed with `HTTPS required` from the plugin's OIDC client; fixed by `DisableHttps` on the provider (see the dossier and [R-09](risk-register.md)).
+- Issue: the first attempt failed with `HTTPS required` from the plugin's OIDC client. The cause, fix and postchecks are in the [incident report](../operations/incident-report.md).
 
 ### JEL-02
 
@@ -295,9 +312,31 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Action: approve: add the user to `pp-map-viewers` and remove it from `pp-pending-players`, then open the map, admin app and Jellyfin. Offboard: deactivate the user in Authentik, remove it from `pp-map-viewers` and end its sessions, then refresh the open map window and try a new login. Finally reactivate the user and put it back in `pp-pending-players` only.
 - Expected: after approval only the map works; admin and Jellyfin stay denied. After offboarding the existing session no longer gives access to the map. Tailscale and the whitelist do not change for a map viewer.
 - Actual: after approval the map was shown and admin and Jellyfin were still denied. Forward auth works for External users. After the user was deactivated, refreshing the open map window ended on the Authentik login page instead of the map, so the existing session no longer gave access.
-- Status: PASS. Resetting the user to `pp-pending-players` only is still to confirm (see TODO §7).
-- Evidence:
+- Follow-up, 2026-12-10, Arthur: Authentik showed `pp-test-pending` as active and External, with `pp-pending-players` as its sole group. The `pp-map-viewers` group listed only `pp-test-map`. The account was already in the expected state.
+- Status: PASS. The pending account reset was verified on 2026-12-10.
+- Evidence: Arthur checked the Authentik user record, the user's **Groups** tab and the map-viewer membership list.
 - Issue: the Tailscale side of approval and offboarding (adding and removing `group:minecraft`) was exercised with Arthur's move and restore in [VPN-04](#vpn-04).
+
+#### Minecraft whitelist removal and restoration
+
+- Date / tester: 2026-12-10, Arthur.
+- Preconditions: a whitelisted Java profile was already connected to the Minecraft world on `game01`.
+- Action: remove the connected profile with `whitelist remove`, try joining again with the same profile, then restore it with `whitelist add` and retry.
+- Expected: removal ends the current play session and blocks a new join. Adding the profile back restores access.
+- Actual: Minecraft immediately kicked the player with a whitelist message. The first rejoin attempt showed the same whitelist error. The player could rejoin immediately after being added back.
+- Status: PASS. Evidence is Arthur's report of the kick, rejected rejoin and successful restoration.
+
+#### Jellyfin deactivation check
+
+- Date / tester: 2026-12-10, Arthur.
+- Preconditions: `pp-test-media` already had a Jellyfin session in an Incognito window. Authentik remained online during the test.
+- Action: deactivate `pp-test-media` in Authentik. Refresh Jellyfin and play the video from the existing session. Close the Incognito window, open a fresh one and try signing in again. Reactivate the account and retry sign-in.
+- Actual: the existing Jellyfin session could play the video after refresh. The fresh sign-in stopped at Authentik with `Ongeldig wachtwoord` (invalid password). After reactivation, refreshing the same Incognito window and trying again succeeded.
+- Evidence: Arthur's playback and sign-in observations and the Authentik error in the test screenshot.
+- Authentik outcome: deactivation blocked fresh SSO sign-in. Playback remained available in the tested Jellyfin session.
+- Jellyfin follow-up, 2026-12-10, Arthur: signed in to Jellyfin as the local administrator `root` in a separate window and disabled `pp-test-media` in Jellyfin. Refreshing the existing viewer window immediately signed the user out. After the administrator re-enabled the user, a refresh let the viewer sign in again.
+- Playback library observation: the video was initially missing for the viewer after reactivation. It appeared after Arthur played it in the administrator window and refreshed the viewer window. A follow-up check as `pp-test-media` confirmed that the video was present in the library and played normally. The cause of the initial disappearance is unconfirmed.
+- Status: PASS. Disabling the Jellyfin user ended the existing session on refresh. Reactivating the user restored sign-in and playback.
 
 ### MAP-01
 
@@ -306,9 +345,9 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Action: open `http://map.pixelpeak.test` and log in as `pp-test-map`.
 - Expected: after login the generated map from game01 is shown.
 - Actual: the map was shown after login.
+- Retest, 2026-12-10, Arthur: verified that `pp-map-viewers` was the sole group for `pp-test-map`. Signed in at `map.pixelpeak.test` and viewed the rendered map.
 - Status: PASS.
-- Evidence:
-- Issue:
+- Evidence: Arthur verified the user's group membership and saw the map render after sign-in.
 
 ### MAP-02
 
@@ -317,9 +356,9 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Action: open `http://map.pixelpeak.test` and log in as `pp-test-media`.
 - Expected: Authentik denies access and the map is not shown.
 - Actual: access was denied after login.
+- Retest, 2026-12-10, Arthur: verified that `pp-playtesters` was the sole group for `pp-test-playtester`. Signed in for the map in an Incognito window. Authentik displayed **Toestemming geweigerd** and **Verzoek is geweigerd** for that account.
 - Status: PASS.
-- Evidence:
-- Issue:
+- Evidence: Arthur verified the user's group membership. The test screenshot shows `pp-test-playtester` on the Authentik permission-denied page for the map.
 
 ### MAP-03
 
@@ -340,9 +379,11 @@ One central matrix. Every test records: date and tester, preconditions and ident
 - Expected: admin and map fail closed (no backend content), a new Jellyfin SSO login fails, the join page stays up.
 - Actual: admin `500`, map `500`, join `200`. Traefik's forward auth could not reach the outpost and refused the request instead of passing it to the backend. The join route has no forward auth and kept working. The Jellyfin SSO button loaded for a while and then showed Jellyfin's "Error processing request" page, so no session was created.
 - Recovery: after restarting the Authentik server, `curl.exe -s -o NUL -w "%{http_code}" http://auth.pixelpeak.test/-/health/ready/` returned `200`.
-- Status: PASS.
-- Evidence: PowerShell output in the project chat.
-- Issue:
+- Follow-up, 2026-12-10, Arthur: signed in to Jellyfin through Authentik as `pp-test-media` before stopping the Authentik `server` container on `media01`. Tested the existing Jellyfin session and a fresh Authentik sign-in while the server was stopped.
+- Existing session: the video kept playing. After repeated reloads, including a hard reload with `Ctrl+Shift+R`, the same session could reopen the video, play it and seek to another position.
+- Fresh sign-in: the Authentik sign-in button showed `Error processing request.` during the outage. After starting the Authentik server again, a fresh sign-in and video playback both succeeded.
+- Status: PASS. The existing Jellyfin session retained playback access during the outage and new SSO sign-ins were blocked until recovery.
+- Evidence: Juha's PowerShell output, Arthur's playback observations, and the fresh sign-in error shown in the test screenshot.
 
 ### MC-01
 

@@ -344,6 +344,8 @@ Chapter 11 §6.8 requires a lecturer-approved Jellyfin SSO/OIDC plugin release. 
 
 Create the `Jellyfin` application in Authentik with slug `jellyfin` and bind `pp-media-users` as the group allowed to sign in. Use the authorization code flow and a strict redirect URI. Verify that the plugin provisions a non-admin Jellyfin account with access to the test library.
 
+For audit evidence, open the `jellyfin` application's **Policy / Group / User Bindings** tab. Keep the `pp-media-users` binding at order 0 **Enabled** and **Enforced**. Add a second **Enabled** group binding for `pp-media-users` at order 1 with **Dry-run** on. Use **View dry-run results** on the second binding to find the `policy_execution` event after an SSO attempt. The dry-run binding records membership results. Access follows the enforced binding. [Authentik dry-run bindings](https://docs.goauthentik.io/customize/policies/bindings/#dry-run) and [audit evidence](../testing/acceptance-tests.md#authentik-audit-evidence)
+
 In the plugin, add one provider named `authentik` (lowercase, it must match the end of the redirect URI `http://jellyfin.pixelpeak.test/sso/OID/redirect/authentik`) with endpoint `http://auth.pixelpeak.test/application/o/jellyfin/`, the client ID and secret, empty admin roles and only the test library. Because the lab uses plain HTTP, tick the HTTPS option on that provider and save it there. Otherwise the log shows `HTTPS required`. Check that exactly one provider block is stored and that it has `DisableHttps` set to `true` (see [R-09](../testing/risk-register.md)):
 
 ```bash

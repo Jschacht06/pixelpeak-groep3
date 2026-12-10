@@ -40,8 +40,8 @@ When someone leaves or misbehaves, an IT admin does all of the following on the 
 1. Authentik: deactivate the user (do not delete, so the audit trail stays) and remove them from their groups.
 2. Authentik: check under the user's **Sessions** and tokens that nothing is left active.
 3. Tailscale: remove the user from `group:minecraft` and from the tailnet.
-4. Minecraft: `whitelist remove <JavaName>` on game01.
-5. Jellyfin: disable the user's account under **Dashboard > Users**.
+4. Minecraft: `whitelist remove <JavaName>` on game01. The [whitelist removal test](../testing/acceptance-tests.md#minecraft-whitelist-removal-and-restoration) verified that removing the Java profile ended the current session and blocked rejoining.
+5. Jellyfin: disable the user's account under **Dashboard > Users** and refresh the existing viewer session to verify access is revoked. In the [deactivation check](../testing/acceptance-tests.md#jellyfin-deactivation-check), disabling the Jellyfin account signed the viewer out on refresh.
 6. Record the date and reason in the process dossier.
 
 ## Tests

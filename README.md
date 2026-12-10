@@ -17,7 +17,7 @@ A small enterprise environment for a fictional game and media studio, built on o
 3. [TODO](TODO.md): what is done and what is next (start here when picking up work)
 4. [Installation runbook](docs/operations/installation-runbook.md): rebuild the whole lab from scratch (in progress)
 5. [Acceptance tests](docs/testing/acceptance-tests.md) and [risk register](docs/testing/risk-register.md)
-6. [Process dossier](docs/process-dossier.md): how the solution was built, in order, with decisions and problems
+6. [Process dossier](docs/process-dossier.md) and [incident report](docs/operations/incident-report.md): build history, decisions, and the Jellyfin SSO investigation
 7. [Decisions](docs/architecture/decisions/) (ADRs)
 
 ## Repository layout

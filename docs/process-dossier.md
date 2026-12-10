@@ -155,6 +155,19 @@ How this environment was built, in order. Each entry: what we did, why, how we c
   - All five web hosts route through Traefik. [PRX-01](testing/acceptance-tests.md#prx-01)
   - With the Authentik server stopped: admin and map `500`, join `200`, and the Jellyfin SSO button ended on "Error processing request". After restart Authentik was ready again (`200`). [FAIL-01](testing/acceptance-tests.md#fail-01)
 
+### 14. Final acceptance checks
+
+- On 2026-12-10, Arthur tested Jellyfin with only Tailscale connected. The first health request reached `edge01` at `100.95.92.24` and returned HTTP `502` while `media01` was stopped. After the VM started, the health request returned `200`, `pp-test-media` signed in through Authentik, and the test video played. [VPN-01](testing/acceptance-tests.md#vpn-01)
+- Arthur verified that `pp-test-pending` was active and External, with only `pp-pending-players` assigned. The account was already in the expected state. [IAM-06](testing/acceptance-tests.md#iam-06)
+- The Windows lab-side client received HTTP `200` from the join page through `edge01`. All seven direct backend and dashboard probes failed, and SSH to each VM's lab address timed out. [SEC-01](testing/acceptance-tests.md#sec-01)
+- With the Authentik server stopped, Arthur's existing Jellyfin session could reopen, play and seek through the test video after a hard reload. A fresh SSO attempt showed `Error processing request.` Fresh sign-in and playback succeeded after Authentik restarted. [FAIL-01](testing/acceptance-tests.md#fail-01)
+- Arthur deactivated `pp-test-media` in Authentik while the server remained online. The existing Jellyfin session could still play the video after refresh. A fresh sign-in was denied and worked again after reactivation. This result is linked from the Jellyfin account-disable step in the offboarding runbook. [Jellyfin deactivation check](testing/acceptance-tests.md#jellyfin-deactivation-check)
+- Arthur then used the local Jellyfin `root` account to disable and re-enable `pp-test-media` for the offboarding test. Refreshing the viewer window signed the user out while disabled. After reactivation, Arthur verified sign-in and playback from the viewer's library. The test record includes a temporary missing-video observation with an unconfirmed cause. [Jellyfin deactivation check](testing/acceptance-tests.md#jellyfin-deactivation-check)
+- Arthur removed his connected Java profile from the Minecraft whitelist. The server immediately kicked the player and rejected a new join. Adding the profile back restored access immediately. [Minecraft whitelist removal test](testing/acceptance-tests.md#minecraft-whitelist-removal-and-restoration)
+- Arthur verified that the two map test accounts each held a single role. `pp-test-map` in `pp-map-viewers` could view the map. `pp-test-playtester` in `pp-playtesters` was denied by Authentik. [MAP-01](testing/acceptance-tests.md#map-01) and [MAP-02](testing/acceptance-tests.md#map-02)
+- Arthur reviewed Authentik's audit events. The event list showed successful Jellyfin and map sign-ins, application authorizations, and an admin update to the `media` user record. For Jellyfin, he added a dry-run binding to record the same membership check as the enforced `pp-media-users` binding. The evaluation for `pp-test-playtester` returned `passing: false` at 20:33:30. [Authentik audit evidence](testing/acceptance-tests.md#authentik-audit-evidence)
+- Arthur then signed in as `pp-test-media` in a fresh private window and played the video. The same group check returned `passing: true` at 20:37:33. The original OIDC discovery failure, fix and recovery checks are documented in the [incident report](operations/incident-report.md). [JEL-01](testing/acceptance-tests.md#jel-01)
+
 ---
 
 ## Sources used
