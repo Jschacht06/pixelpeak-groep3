@@ -127,7 +127,8 @@ _Updated 2026-12-10: VPN-01, SEC-01, the IAM-06 follow-ups and both map role che
 - [ ] Installation runbook (full rebuild guide) → [installation-runbook.md](docs/operations/installation-runbook.md) — Juha, from own notes
 - [ ] Process dossier complete + reflection ([process-dossier.md](docs/process-dossier.md))
 - [x] Final architecture diagram in [overview.md](docs/architecture/overview.md)
-- [ ] Contribution + reflection per person ([contributions.md](docs/team/contributions.md))
+- [x] Record each team member's contributions with links to commits and acceptance tests ([contributions.md](docs/team/contributions.md))
+- [ ] Review the contribution overview together and add individual reflections ([contributions.md](docs/team/contributions.md#reflection-per-member))
 - [ ] Risk register up to date ([risk-register.md](docs/testing/risk-register.md))
 - [ ] Repo check: no passwords, tokens, invite links, e-mails or media files in Git
 - [ ] Git tag per milestone
