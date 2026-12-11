@@ -25,7 +25,9 @@ The overview uses the project commits, process dossier and acceptance tests. Bot
 
 ### Juha Schacht
 
-_Add your own reflection after reviewing the overview. Pick one result that changed how you understood the system and one improvement you would make. Possible examples include separating Tailscale access from the Minecraft whitelist, or comparing Authentik deactivation with Jellyfin session revocation._
+Het was wel tof om eens uit te zoeken wat je allemaal kan met Tailscale, naast het gewoon als VPN gebruiken. Ik had dit nog nooit gedaan, op misschien een ACL na. Het is wel cool om te zien wat je er allemaal mee kan en hoe geavanceerd je ermee kan gaan.
+
+Net zoals Arthur wist ik voor dit project niks van authentik, maar het leek me wel interessant. Nu weet ik al een stuk beter hoe het werkt en wat je er allemaal mee kan. Het lijkt me een enorm handige tool om in andere projecten te implementeren en misschien ook in mijn setup thuis.
 
 ### Arthur Brassaert
 
